@@ -41,10 +41,12 @@ gh api -X PUT "repos/$REPO/automated-security-fixes" >/dev/null || true
 echo "→ branch protection on main"
 # enforce_admins=false so the owner can still push and merge without a second human.
 # 1 approval is required from everyone else once the repository is public.
+#
+# No required status checks: CI runs on pushes to main, not on pull requests, so a required
+# check would never report and every PR would be blocked. Add them back together with the
+# pull_request trigger in .github/workflows/ci.yml when this repository is public (Actions
+# minutes are free there).
 gh api -X PUT "repos/$REPO/branches/main/protection" \
-  -F "required_status_checks[strict]=true" \
-  -f "required_status_checks[contexts][]=Core + CLI (ubuntu-latest)" \
-  -f "required_status_checks[contexts][]=UI type-check" \
   -F "enforce_admins=false" \
   -F "required_pull_request_reviews[required_approving_review_count]=1" \
   -F "required_pull_request_reviews[dismiss_stale_reviews]=true" \
