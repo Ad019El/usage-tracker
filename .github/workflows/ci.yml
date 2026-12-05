@@ -3,11 +3,11 @@ name: CI
 # Core library + CLI checks. The desktop app (Tauri) is checked and packaged by desktop.yml,
 # started by hand. Releases build from tags (release.yml).
 #
-# Runs on pushes to main only, plus by hand. Pull requests do NOT start it: on a private
-# repository every job spends Actions minutes, and a contributor can run the same commands
-# locally (see CONTRIBUTING.md). GitHub Actions is free and unlimited for public repositories,
-# so the pull_request trigger can come back once this repository is public.
+# Pull requests get the Ubuntu job; pushes to main get it too; Windows stays manual
+# (Actions -> CI -> Run workflow). Actions minutes are free on a public repository.
 on:
+  pull_request:
+    paths-ignore: ["docs/**", "site/**", "**/*.md", ".github/**"]
   push:
     branches: [main]
     paths-ignore: ["docs/**", "site/**", "**/*.md", ".github/**"]
