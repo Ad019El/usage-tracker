@@ -55,7 +55,7 @@ jobs:
         run: |
           npx tauri build --bundles ${{ matrix.bundles }}
           cargo build -p tracker-cli --release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: inputs.installers
         with:
           name: tracker-${{ runner.os }}

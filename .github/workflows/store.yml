@@ -103,7 +103,7 @@ jobs:
           if ($env:ALLOW -eq "true") { $a.AllowPlaceholders = $true }
           ./apps/desktop/packaging/msix/build-msix.ps1 @a
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.pack.outputs.placeholder == 'true' && 'store-msix-TEST-NOT-FOR-UPLOAD' || format('store-msix-{0}', steps.pack.outputs.version) }}
           path: |
