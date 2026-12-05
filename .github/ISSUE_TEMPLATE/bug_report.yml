@@ -1,0 +1,67 @@
+name: Bug report
+description: Something shows the wrong number, the tray misbehaves, or the app crashes.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. The fastest way to a fix is the output of `tracker sources` plus a
+        screenshot — it shows which files were read and what was expected.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+      placeholder: The tray shows 0% for Claude Code although I used it all morning.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Use Claude Code until the 5-hour window is above 50%
+        2. Open the tray
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Tracker version
+      description: Output of `tracker --version`, or the version in Settings → About.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Where do you run it
+      multiple: true
+      options:
+        - Windows 10
+        - Windows 11
+        - WSL (Windows Subsystem for Linux)
+        - Linux (GNOME)
+        - Linux (KDE)
+        - Linux (XFCE)
+        - Linux (other / headless)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Output of `tracker sources`
+      description: Redact account ids and paths if you want; the structure is what matters.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, logs, or a redacted sample of the file Tracker reads. Please do not paste tokens.
+    validations:
+      required: false

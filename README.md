@@ -84,8 +84,11 @@ matrix, and `scripts/xcheck-windows.sh` to type-check the Windows target from Li
 ## Contributing
 
 Issues and PRs are welcome — especially **provider support** and **Windows/WSL edge cases**, which
-are the hardest to cover here. `docs/PROVIDERS.md` explains how a provider is added. Run
-`cargo fmt` and `cargo clippy --workspace` before opening a PR.
+are the hardest to cover from one machine. Start with [CONTRIBUTING.md](CONTRIBUTING.md); it has the
+setup, the style rules and how to add a provider. `docs/PROVIDERS.md` has the details.
+
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports go to
+support@quietbuilds.com, not a public issue — see [SECURITY.md](SECURITY.md).
 
 ## Licence
 

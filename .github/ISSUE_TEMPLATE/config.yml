@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the docs first
+    url: https://tracker.quietbuilds.com/docs.html
+    about: Install steps, status.json, Waybar and troubleshooting.
+  - name: Report a security issue privately
+    url: mailto:support@quietbuilds.com
+    about: Please do not open a public issue for vulnerabilities. See SECURITY.md.

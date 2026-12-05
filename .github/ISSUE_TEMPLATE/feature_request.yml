@@ -1,0 +1,46 @@
+name: Feature request
+description: A tool that should be supported, or something the tray should do.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tracker stays small on purpose: local files only, no accounts, no telemetry. Requests that
+        fit that shape get built.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to find out that Tracker does not show today?
+      placeholder: I never know whether my weekly Codex window resets on Sunday or Monday.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: A sentence or a rough sketch is enough.
+    validations:
+      required: false
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of request
+      options:
+        - A new tool to support
+        - A new readout or alert
+        - Windows / WSL behaviour
+        - Linux / Waybar behaviour
+        - CLI or status.json
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: If it is a new tool, where does it keep its data
+      description: A path or a doc link. That is the part that decides whether it can be supported.
+      placeholder: ~/.config/tool/usage.json
+    validations:
+      required: false

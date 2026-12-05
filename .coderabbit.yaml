@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests for free on public repositories.
+# Install it once: https://github.com/apps/coderabbitai and add getquietbuilds/usage-tracker.
+language: en
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!**/package-lock.json"
+    - "!**/Cargo.lock"
+    - "!site/fonts/**"
+    - "!apps/desktop/ui/public/fonts/**"
+
+  path_instructions:
+    - path: "crates/core/src/**"
+      instructions: |
+        Core is deliberately dependency-light and synchronous. Flag new dependencies, any use of
+        prompt, code or path content beyond usage numbers, and anything that could panic on a
+        malformed log file.
+    - path: "apps/desktop/**"
+      instructions: |
+        Tauri app. Check the webview boundary: the UI must not be able to open arbitrary URLs or
+        reach the filesystem directly.
+    - path: "site/**"
+      instructions: |
+        Static site, no third-party scripts, no analytics, no tracking. Flag anything that loads
+        from another origin or adds a cookie.
+
+chat:
+  auto_reply: true
