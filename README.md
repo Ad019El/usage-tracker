@@ -6,7 +6,7 @@ Tracker reads the usage files your AI coding tools already write, so you can see
 limit you have used, when it resets, and whether you will make it to the reset. It warns you before
 you hit the wall instead of after.
 
-<p align="center"><img src="site/assets/tray.png" alt="Tracker in the system tray" width="420"></p>
+<p align="center"><img src="assets/logo.png" alt="Tracker" width="104"></p>
 
 ## What it shows
 
