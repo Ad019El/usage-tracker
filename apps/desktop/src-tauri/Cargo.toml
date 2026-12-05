@@ -30,4 +30,4 @@ notify-rust = "4"
 # Store (MSIX) build only: startup task and package identity (see src/store.rs). Same version
 # Tauri already pulls in.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["ApplicationModel"] }
+windows = { version = "0.101", features = ["ApplicationModel"] }
