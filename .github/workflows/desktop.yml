@@ -1,8 +1,14 @@
 name: Desktop app
 
-# Slow (full Tauri build): run by hand from the Actions tab ("Run workflow").
-# Lints the desktop crate and builds unsigned installers for manual testing.
+# Full Tauri build on both platforms. Actions minutes are free on a public repository, so
+# this runs on every pull request and every push to main; it is not a required check, so a
+# flaky runner never blocks a merge.
 on:
+  pull_request:
+    paths-ignore: ["docs/**", "site/**", "**/*.md", ".github/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "site/**", "**/*.md", ".github/**"]
   workflow_dispatch:
     inputs:
       installers:
@@ -50,13 +56,13 @@ jobs:
       - name: clippy (desktop app)
         run: cargo clippy -p tracker-desktop -- -D warnings
       - name: Installers (unsigned) + CLI
-        if: inputs.installers
+        if: github.event_name != 'workflow_dispatch' || inputs.installers
         working-directory: apps/desktop
         run: |
           npx tauri build --bundles ${{ matrix.bundles }}
           cargo build -p tracker-cli --release
       - uses: actions/upload-artifact@v7
-        if: inputs.installers
+        if: github.event_name != 'workflow_dispatch' || inputs.installers
         with:
           name: tracker-${{ runner.os }}
           path: |

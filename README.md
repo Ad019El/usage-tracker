@@ -1,5 +1,10 @@
 # Tracker
 
+[![CI](https://github.com/getquietbuilds/usage-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/getquietbuilds/usage-tracker/actions/workflows/ci.yml)
+[![Desktop app](https://github.com/getquietbuilds/usage-tracker/actions/workflows/desktop.yml/badge.svg)](https://github.com/getquietbuilds/usage-tracker/actions/workflows/desktop.yml)
+[![MIT](https://img.shields.io/badge/licence-MIT-black.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20WSL-black.svg)](#install)
+
 **Claude Code, Codex and Cursor limits, side by side in your tray — Windows, WSL and Linux.**
 
 Tracker reads the usage files your AI coding tools already write, so you can see how much of each

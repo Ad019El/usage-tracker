@@ -1,0 +1,53 @@
+name: Security audit
+
+# Dependency advisories, weekly and on demand. Not a pull-request check on purpose: an advisory
+# in a transitive dependency should not block an unrelated bug fix from landing.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit
+        id: audit
+        continue-on-error: true
+        run: cargo audit --json > audit.json || true
+
+      - name: Summarise
+        run: |
+          if [ -s audit.json ]; then
+            jq -r '.vulnerabilities.list[]? | "\(.advisory.id) \(.package.name) \(.package.version) \(.advisory.title)"' audit.json | head -50
+          else
+            echo "no advisories" 
+          fi
+
+      - name: Open or update an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(jq '.vulnerabilities.count // 0' audit.json 2>/dev/null || echo 0)
+          body=$(jq -r '.vulnerabilities.list[]? | "- **\(.package.name) \(.package.version)** — \(.advisory.id): \(.advisory.title) (\(.advisory.url))"' audit.json 2>/dev/null || true)
+          if [ "$count" -gt 0 ]; then
+            existing=$(gh issue list --label security --state open --json number --jq '.[0].number // empty')
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "Weekly audit still reports $count advisories:"$'\n'"$body"
+            else
+              gh issue create --title "Dependency advisories from the weekly audit" --label security --body "cargo audit reports $count advisories:"$'\n'"$body"
+            fi
+          fi
