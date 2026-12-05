@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/getquietbuilds/usage-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/getquietbuilds/usage-tracker/actions/workflows/ci.yml)
 [![Desktop app](https://github.com/getquietbuilds/usage-tracker/actions/workflows/desktop.yml/badge.svg)](https://github.com/getquietbuilds/usage-tracker/actions/workflows/desktop.yml)
+[![Rust](https://img.shields.io/badge/built%20with-Rust-black.svg?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![MIT](https://img.shields.io/badge/licence-MIT-black.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20WSL-black.svg)](#install)
 
@@ -10,6 +11,12 @@
 Tracker reads the usage files your AI coding tools already write, so you can see how much of each
 limit you have used, when it resets, and whether you will make it to the reset. It warns you before
 you hit the wall instead of after.
+
+**Built in Rust, on Tauri.** No Electron, no bundled browser, no Node at runtime — the app uses the
+WebView your OS already ships. That is why the Windows installer is **3.5 MB**, the `.deb` is
+**5 MB**, and the CLI is a single **4 MB** binary that does nothing but read files and print a
+number. The core is a plain synchronous Rust library with unit tests for every parser, the tray
+icon is drawn in Rust, and there is no async runtime in the dependency graph.
 
 <p align="center"><img src="assets/logo.png" alt="Tracker" width="104"></p>
 
