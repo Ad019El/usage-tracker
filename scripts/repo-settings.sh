@@ -38,24 +38,55 @@ echo "→ vulnerability alerts + automated security fixes"
 gh api -X PUT "repos/$REPO/vulnerability-alerts" >/dev/null || true
 gh api -X PUT "repos/$REPO/automated-security-fixes" >/dev/null || true
 
-echo "→ branch protection on main"
-# enforce_admins=false so the owner can still push and merge without a second human.
-# 1 approval is required from everyone else once the repository is public.
-#
-# No required status checks: CI runs on pushes to main, not on pull requests, so a required
-# check would never report and every PR would be blocked. Add them back together with the
-# pull_request trigger in .github/workflows/ci.yml when this repository is public (Actions
-# minutes are free there).
-gh api -X PUT "repos/$REPO/branches/main/protection" \
-  -F "enforce_admins=false" \
-  -F "required_pull_request_reviews[required_approving_review_count]=1" \
-  -F "required_pull_request_reviews[dismiss_stale_reviews]=true" \
-  -F "required_pull_request_reviews[require_last_push_approval]=false" \
-  -F "restrictions=" \
-  -F "required_linear_history=true" \
-  -F "allow_force_pushes=false" \
-  -F "allow_deletions=false" \
-  -F "block_creations=false" \
-  -F "required_conversation_resolution=true" >/dev/null
+echo "→ ruleset on main"
+# Classic branch protection is paid on private repositories; rulesets are not, and they do the
+# same job. Admins bypass, so the owner can still merge without a second human.
+RULESET=$(cat <<'JSON'
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "bypass_actors": [
+    { "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }
+  ],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "required_linear_history" },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [
+          { "context": "Core + CLI (ubuntu-latest)" },
+          { "context": "UI type-check" }
+        ]
+      }
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": ["squash", "rebase"]
+      }
+    }
+  ]
+}
+JSON
+)
+
+EXISTING=$(gh api "repos/$REPO/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null || true)
+if [ -n "$EXISTING" ]; then
+  echo "$RULESET" | gh api -X PUT "repos/$REPO/rulesets/$EXISTING" --input - >/dev/null
+  echo "  updated ruleset $EXISTING"
+else
+  echo "$RULESET" | gh api -X POST "repos/$REPO/rulesets" --input - >/dev/null
+  echo "  created ruleset"
+fi
 
 echo "✓ done: $REPO"
