@@ -8,13 +8,12 @@ updates:
     groups:
       rust:
         patterns: ["*"]
-    # glib 0.18.5 has an advisory whose fix needs 0.20.0, which the current GTK/WebKit
-    # stack does not allow (the closure resolves 0.18.5). Dependabot therefore retries and
-    # fails every few hours. The alert stays visible under Security; this stops the noise
-    # until Tauri moves to a newer gtk-rs. Remove this ignore when it does.
+    # glib 0.18.5 has an advisory (GHSA, unsound VariantStrIter iterators) whose fix needs
+    # 0.20.0, and the GTK/WebKit stack Tauri pins only resolves 0.18.5. No version update can
+    # land here, so skip it. This does NOT silence the security-update job: those are driven
+    # by the Dependabot alert, not by this file - dismiss the alert or upgrade Tauri.
     ignore:
       - dependency-name: "glib"
-        update-types: ["version-update:semver-major", "security"]
 
   # The desktop workspace manifest is apps/desktop/package.json; apps/desktop/ui has no
   # manifest of its own, so pointing here at /ui makes Dependabot fail with
