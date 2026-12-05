@@ -1,0 +1,65 @@
+name: CI
+
+# Core library + CLI checks. The desktop app (Tauri) is checked and packaged by desktop.yml,
+# started by hand. Releases build from tags (release.yml).
+# Pushes to main (which Coolify deploys) start nothing here.
+# Pull requests get a quick Ubuntu check; the Windows job runs only when started by hand
+# (Actions → CI → Run workflow).
+on:
+  pull_request:
+    paths-ignore: ["docs/**", "site/**", "**/*.md"]
+  workflow_dispatch:
+    inputs:
+      windows:
+        description: "Also run the Windows job"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Core + CLI (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.windows && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: rustfmt
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      # Default workspace members = crates/core + crates/cli (no Tauri, no system libraries).
+      - name: clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: tests
+        run: cargo test
+      - name: core without optional features
+        run: cargo test -p tracker-core --no-default-features
+
+  ui:
+    name: UI type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - working-directory: apps/desktop
+        run: |
+          npm ci
+          npm run typecheck

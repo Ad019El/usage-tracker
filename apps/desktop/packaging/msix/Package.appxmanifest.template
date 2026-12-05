@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Microsoft Store (MSIX) manifest for Tracker, listed as "QuietBuilds Usage Tracker".
+  Based on the winapp CLI Tauri sample (github.com/microsoft/winappCli, samples/tauri-app).
+
+  This is a template: build-msix.ps1 replaces the {{...}} tokens and writes the result as
+  Package.appxmanifest into the staging folder that `winapp pack` packages. The identity values
+  come from Partner Center (Product identity page); see docs/STORE.md. Never hard-code them here.
+
+  One application: Tracker, tracker-desktop.exe, the tray app (Start menu entry, startup task).
+  The command-line tool is not in the Store package: the Store refuses a second, hidden app
+  (a hidden app entry needs Microsoft's HeadlessAppBypass waiver). It is installed separately
+  with the one-line installers on tracker.quietbuilds.com (docs: Command line).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap2="http://schemas.microsoft.com/appx/manifest/uap/windows10/2"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  IgnorableNamespaces="uap uap2 uap3 uap5 rescap desktop desktop4 desktop6 uap10">
+
+  <Identity
+    Name="{{IDENTITY_NAME}}"
+    Publisher="{{PUBLISHER}}"
+    Version="{{VERSION}}"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>QuietBuilds Usage Tracker</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_DISPLAY_NAME}}</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <uap10:PackageIntegrity>
+      <uap10:Content Enforcement="on"/>
+    </uap10:PackageIntegrity>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-us"/>
+  </Resources>
+
+  <Applications>
+    <!-- Id must match store::PACKAGE_APP_ID in apps/desktop/src-tauri/src/store.rs. -->
+    <Application Id="Tracker"
+      Executable="tracker-desktop.exe"
+      EntryPoint="Windows.FullTrustApplication"
+      uap10:TrustLevel="mediumIL"
+      uap10:RuntimeBehavior="packagedClassicApp">
+      <uap:VisualElements
+        DisplayName="QuietBuilds Usage Tracker"
+        Description="Usage limits for AI coding tools, in your tray."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- "Start at login". Off until the user turns it on in Settings. TaskId must match
+             store::STARTUP_TASK_ID. -->
+        <desktop:Extension
+          Category="windows.startupTask"
+          Executable="tracker-desktop.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask
+            TaskId="TrackerStartup"
+            Enabled="false"
+            DisplayName="QuietBuilds Usage Tracker" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

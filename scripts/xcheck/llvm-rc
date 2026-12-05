@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stub resource compiler for `cargo check` cross-checks only.
+prev=""; for a in "$@"; do case "$prev" in /fo|-fo|/FO|-FO) : > "$a";; esac; case "$a" in /fo*|-fo*) [ ${#a} -gt 3 ] && : > "${a#???}";; esac; prev="$a"; done
+exit 0

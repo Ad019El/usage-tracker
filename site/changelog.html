@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Changelog · Tracker</title>
+    <meta name="description" content="What's new in Tracker." />
+    <link rel="icon" href="assets/ring.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="docs.css" />
+    <script>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <a class="logo" href="index.html" aria-label="Tracker home">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="3.5" /></svg>
+          <span>Tracker</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="index.html#how">Product</a>
+          <a href="docs.html">Docs</a>
+          <a href="changelog.html" aria-current="page">Changelog</a>
+          <a href="index.html#pricing">Pricing</a>
+        </nav>
+        <div class="header-end">
+          <a class="btn btn-primary btn-sm" href="index.html#download">Download</a>
+        </div>
+      </header>
+
+      <main class="docs-body changelog" id="content">
+        <section class="doc">
+          <h1>Changelog</h1>
+          <p class="doc-lede">New features and fixes in each version of Tracker.</p>
+        </section>
+
+        <section class="doc" id="v0-2-0">
+          <p class="fine">December 2026</p>
+          <h2>0.2.0 · First public release</h2>
+          <p>Tracker is free and MIT licensed: <a href="https://github.com/getquietbuilds/usage-tracker">source on GitHub</a>.</p>
+          <h3>Tools</h3>
+          <ul>
+            <li>Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, Qwen Code, OpenCode, z.ai GLM Coding Plan and Kimi Code.</li>
+            <li>The VS Code agents Cline, Roo Code and Kilo Code, Continue in VS Code and JetBrains, and the Crush and Goose agents.</li>
+            <li>Several accounts per tool, each with its own readout and reset times.</li>
+          </ul>
+          <h3>Windows and WSL</h3>
+          <ul>
+            <li>Every running WSL distro is read next to Windows, shown per distro and in a combined total.</li>
+            <li>The same account on both sides counts once.</li>
+          </ul>
+          <h3>Readout and alerts</h3>
+          <ul>
+            <li>5-hour, weekly, per-model and monthly windows with reset times, pace and projected % at reset.</li>
+            <li>Threshold, burn-rate and reset alerts, silent by default.</li>
+            <li>Prompt-cache reuse warning, usage by project, and the start of each weekly window.</li>
+            <li>Customizable tray icons on Windows, GNOME, KDE and XFCE.</li>
+          </ul>
+          <h3>For scripts</h3>
+          <ul>
+            <li><code>tracker</code> command line, <code>~/.tracker/status.json</code>, Waybar module.</li>
+          </ul>
+          <h3>Privacy</h3>
+          <ul>
+            <li>Reads files already on your computer. No account, no telemetry.</li>
+            <li>Network use: live refresh to a tool's own endpoint when you turn it on, and a daily update check you can switch off.</li>
+          </ul>
+        </section>
+
+      </main>
+
+      <footer class="footer">
+        <div class="footer-bottom">
+          <p>© 2026 quietbuilds</p>
+          <p><a href="index.html">Home</a> · <a href="docs.html">Docs</a> · <a href="mailto:support@quietbuilds.com">support@quietbuilds.com</a></p>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

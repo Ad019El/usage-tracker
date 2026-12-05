@@ -1,0 +1,30 @@
+[package]
+name = "tracker-core"
+description = "Core library: providers, parsing, projections, accounts, config"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["live", "cursor"]
+# Optional calls to the AI vendors' own usage endpoints, using the token already on disk.
+live = ["dep:ureq"]
+# Cursor stores its sign-in in a SQLite database.
+cursor = ["dep:rusqlite"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+log.workspace = true
+dirs = "6"
+base64 = "0.22"
+sha2 = "0.10"
+ureq = { version = "3", optional = true, default-features = false, features = ["rustls", "json"] }
+rusqlite = { version = "0.37", optional = true, features = ["bundled"] }
+
+[dev-dependencies]
+tempfile = "3"
+png = "0.17"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stub MSVC archiver for `cargo check` cross-checks only.
+for a in "$@"; do case "$a" in -OUT:*|/OUT:*|-out:*|/out:*) out="${a#?????}"; : > "$out";; esac; done
+exit 0

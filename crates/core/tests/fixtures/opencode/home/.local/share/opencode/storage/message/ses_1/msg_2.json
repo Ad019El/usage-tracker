@@ -1,0 +1,1 @@
+{"id":"msg_2","sessionID":"ses_1","role":"assistant","modelID":"claude-sonnet-5-5","providerID":"anthropic","path":{"cwd":"/home/dev/secret"},"time":{"created":1795262405000,"completed":1795262410000},"cost":0.012,"tokens":{"input":20,"output":250,"reasoning":50,"cache":{"read":4000,"write":100}}}

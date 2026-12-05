@@ -1,0 +1,22 @@
+{
+  "name": "tracker-desktop-ui",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "tauri": "tauri",
+    "fonts": "node scripts/copy-fonts.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "geist": "^1",
+    "typescript": "^5",
+    "vite": "^6"
+  }
+}

@@ -1,0 +1,83 @@
+name: Release
+
+# Push a tag like v1.0.0 to build signed installers and a draft GitHub release.
+# Required repository secrets (see docs/PACKAGING.md and .env.example):
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD  updater signing key
+#   TAURI_UPDATER_PUBKEY                                           matching public key
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+          - os: ubuntu-22.04
+            bundles: deb,appimage
+    runs-on: ${{ matrix.os }}
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libdbus-1-dev build-essential pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+        working-directory: apps/desktop
+      - name: Build CLI
+        run: cargo build -p tracker-cli --release
+      # Signed updater artifacts only when the updater key exists; otherwise a plain release.
+      - name: Tauri build options
+        id: opts
+        shell: bash
+        env:
+          UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+        run: |
+          UPDATER_PUBKEY=$(printf %s "$UPDATER_PUBKEY" | tr -d '\r\n')
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] && [ -n "$UPDATER_PUBKEY" ]; then
+            printf 'config={"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s"}}}\n' "$UPDATER_PUBKEY" >> "$GITHUB_OUTPUT"
+            echo "updater=1" >> "$GITHUB_OUTPUT"
+          else
+            echo 'config={}' >> "$GITHUB_OUTPUT"
+            echo "updater=" >> "$GITHUB_OUTPUT"
+            echo "::warning::No updater signing key: building without auto-update artifacts"
+          fi
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TRACKER_UPDATER: ${{ steps.opts.outputs.updater }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: Tracker ${{ github.ref_name }}
+          releaseDraft: true
+          includeUpdaterJson: ${{ steps.opts.outputs.updater == '1' }}
+          args: >-
+            --bundles ${{ matrix.bundles }}
+            --config '${{ steps.opts.outputs.config }}'
+      - name: Attach CLI
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then f=target/release/tracker.exe; n=tracker-windows-x64.exe; else f=target/release/tracker; n=tracker-linux-x64; fi
+          cp "$f" "$n"
+          gh release upload "${{ github.ref_name }}" "$n" --clobber

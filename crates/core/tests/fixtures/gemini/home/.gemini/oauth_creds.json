@@ -1,0 +1,8 @@
+{
+  "access_token": "ya29.fixture",
+  "refresh_token": "fixture-refresh",
+  "scope": "openid email",
+  "token_type": "Bearer",
+  "id_token": "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxMTAwMDAwMDAwMDAwMDAwMDAxIiwiZW1haWwiOiJkZXZAZXhhbXBsZS5jb20ifQ.sig",
+  "expiry_date": 4102444800000
+}

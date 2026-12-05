@@ -1,0 +1,20 @@
+{
+  "numStartups": 12,
+  "oauthAccount": {
+    "accountUuid": "00000000-0000-4000-8000-000000000001",
+    "emailAddress": "dev@example.com",
+    "organizationUuid": "00000000-0000-4000-8000-0000000000aa",
+    "displayName": "dev"
+  },
+  "projects": { "/home/dev/proj": { "allowedTools": [] } },
+  "cachedUsageUtilization": {
+    "fetchedAtMs": 1795215600000,
+    "accountUuid": "00000000-0000-4000-8000-000000000001",
+    "utilization": {
+      "five_hour": { "utilization": 42, "resets_at": "2026-11-21T01:00:00+00:00", "limit_dollars": null },
+      "seven_day": { "utilization": 55, "resets_at": "2026-11-24T08:00:00+00:00" },
+      "seven_day_opus": null,
+      "seven_day_sonnet": null
+    }
+  }
+}

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stub MSVC compiler for `cargo check` cross-checks only (never links). Creates empty outputs.
+for a in "$@"; do case "$a" in -Fo*|/Fo*) out="${a#???}"; : > "$out";; -?|/?) echo "Microsoft (R) C/C++ Optimizing Compiler Version 19.40 for x64";; esac; done
+exit 0

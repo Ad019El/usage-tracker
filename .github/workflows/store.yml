@@ -1,0 +1,113 @@
+name: Microsoft Store package
+
+# Run by hand from the Actions tab ("Run workflow"). Builds the unsigned .msix of Tracker
+# ("QuietBuilds Usage Tracker") for upload to Partner Center, which signs it. Submission stays
+# manual: see docs/STORE.md. The NSIS release (release.yml) is not affected.
+#
+# Repository variables (Settings > Secrets and variables > Actions > Variables), values from
+# Partner Center > the app > Product management > Product identity:
+#   MSIX_IDENTITY_NAME           Package/Identity/Name, e.g. 12345QuietBuilds.QuietBuildsUsageTracker
+#   MSIX_PUBLISHER               Package/Identity/Publisher, e.g. CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX
+#   MSIX_PUBLISHER_DISPLAY_NAME  Package/Properties/PublisherDisplayName
+# (Secrets with the same names work too.)
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version, four parts ending in .0 (blank: tauri.conf.json version + .0)"
+        type: string
+        default: ""
+      allow_placeholders:
+        description: "Test only: build with placeholder identity / no licence key if they are missing (NOT for upload)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  msix:
+    name: Store package (x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # Store build: no Tauri updater (the Store updates the app), start at login through the
+      # package's startup task. TRACKER_UPDATER is cleared on purpose.
+      TRACKER_STORE: "1"
+      TRACKER_UPDATER: ""
+      MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME || secrets.MSIX_IDENTITY_NAME }}
+      MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER || secrets.MSIX_PUBLISHER }}
+      MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || secrets.MSIX_PUBLISHER_DISPLAY_NAME }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check inputs
+        shell: bash
+        env:
+          ALLOW: ${{ inputs.allow_placeholders }}
+        run: |
+          missing=""
+          [ -n "$MSIX_IDENTITY_NAME" ] || missing="$missing MSIX_IDENTITY_NAME"
+          [ -n "$MSIX_PUBLISHER" ] || missing="$missing MSIX_PUBLISHER"
+          [ -n "$MSIX_PUBLISHER_DISPLAY_NAME" ] || missing="$missing MSIX_PUBLISHER_DISPLAY_NAME"
+          if [ -n "$missing" ]; then
+            if [ "$ALLOW" = "true" ]; then
+              echo "::warning::Missing:$missing. Building a test package that must NOT be uploaded."
+            else
+              echo "::error::Missing:$missing. Set them as described in docs/STORE.md (or tick allow_placeholders for a test build)."
+              exit 1
+            fi
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: store
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      # winapp CLI (github.com/microsoft/winappCli), as in its Tauri sample. Pinned versions.
+      - uses: microsoft/setup-WinAppCli@v0.3
+        with:
+          version: v0.8.0
+
+      - name: Install UI dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      # tracker-desktop.exe with the UI embedded. No installer: the MSIX is the package.
+      - name: Build app (Store flavour, no updater)
+        working-directory: apps/desktop
+        run: npx tauri build --no-bundle
+
+      - name: Package MSIX (unsigned)
+        id: pack
+        shell: pwsh
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+          ALLOW: ${{ inputs.allow_placeholders }}
+        run: |
+          $a = @{
+            DesktopExe = "target/release/tracker-desktop.exe"
+            OutDir = "dist/store"
+            IdentityName = $env:MSIX_IDENTITY_NAME
+            Publisher = $env:MSIX_PUBLISHER
+            PublisherDisplayName = $env:MSIX_PUBLISHER_DISPLAY_NAME
+            Version = $env:VERSION_INPUT
+          }
+          if ($env:ALLOW -eq "true") { $a.AllowPlaceholders = $true }
+          ./apps/desktop/packaging/msix/build-msix.ps1 @a
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.placeholder == 'true' && 'store-msix-TEST-NOT-FOR-UPLOAD' || format('store-msix-{0}', steps.pack.outputs.version) }}
+          path: |
+            ${{ steps.pack.outputs.msix }}
+            dist/store/staging/Package.appxmanifest
+          if-no-files-found: error
+          retention-days: 30

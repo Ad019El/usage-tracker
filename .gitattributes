@@ -1,0 +1,9 @@
+# Keep fixtures byte-exact on Windows checkouts (CRLF conversion would change them).
+crates/core/tests/fixtures/** -text
+*.bin binary
+*.woff2 binary
+*.png binary
+*.ico binary
+*.icns binary
+scripts/xcheck/* text eol=lf
+*.sh text eol=lf

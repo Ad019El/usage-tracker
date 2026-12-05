@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy · Tracker</title>
+    <meta name="description" content="What Tracker and this website collect, and why." />
+    <link rel="icon" href="assets/ring.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="docs.css" />
+    <script>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <a class="logo" href="index.html" aria-label="Tracker home">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="3.5" /></svg>
+          <span>Tracker</span>
+        </a>
+        <nav class="nav" aria-label="Main">
+          <a href="index.html#how">Product</a>
+          <a href="docs.html">Docs</a>
+          <a href="changelog.html">Changelog</a>
+          <a href="index.html#pricing">Pricing</a>
+        </nav>
+        <div class="header-end">
+          <a class="btn btn-primary btn-sm" href="index.html#download">Download</a>
+        </div>
+      </header>
+      <main class="docs-body changelog legal" id="content">
+
+        <section class="doc">
+          <h1>Privacy Policy</h1>
+          <p class="fine">Last updated: 5 December 2026</p>
+          <p class="doc-lede">Tracker is built to keep your data on your computer. This page explains exactly what is collected, by whom, and why.</p>
+        </section>
+        <section class="doc">
+          <h2>The app</h2>
+          <ul>
+            <li><strong>Stays on your computer:</strong> usage numbers, account ids, plan names and token expiry read from your AI tools' local files, and Tracker's own settings and history in <code>~/.tracker</code>. Prompts, code and answers in those files are skipped and never stored. For projects, only the folder name is kept.</li>
+            <li><strong>No telemetry, no analytics, no account.</strong></li>
+            <li><strong>Sent to your AI tools' own services</strong> (only with live refresh on for that tool): a request for your usage, using the login that tool saved. This goes directly to that vendor, never to us.</li>
+            <li><strong>Update checks:</strong> once a day the app asks our server whether a new version exists, sending the app version and platform only. You can turn this off in Settings.</li>
+          </ul>
+        </section>
+        <section class="doc">
+          <h2>This website</h2>
+          <p>No cookies, no analytics, no tracking scripts. Fonts are served from this site. Our hosting provider may keep standard server logs (IP address, time, page requested) for security.</p>
+        </section>
+        <section class="doc">
+          <h2>Your rights</h2>
+          <p>You can ask for a copy of the data we hold about you, or ask us to delete it, by emailing <a href="mailto:support@quietbuilds.com">support@quietbuilds.com</a>. The app sends us nothing about you, so in practice there is usually nothing to delete.</p>
+        </section>
+        <section class="doc">
+          <h2>Changes</h2>
+          <p>We will update this page if what we collect changes. The date at the top shows the latest version.</p>
+        </section>
+      </main>
+      <footer class="footer">
+        <div class="footer-bottom">
+          <p>© 2026 quietbuilds</p>
+          <p><a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:support@quietbuilds.com">support@quietbuilds.com</a></p>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

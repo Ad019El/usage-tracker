@@ -1,0 +1,13 @@
+{
+  "sessionId": "sess-1",
+  "projectHash": "abc123",
+  "startTime": "2026-11-20T20:00:00.000Z",
+  "lastUpdated": "2026-11-20T20:05:00.000Z",
+  "messages": [
+    { "id": "m1", "timestamp": "2026-11-20T20:00:00.000Z", "type": "user", "content": "SECRET PROMPT" },
+    { "id": "m2", "timestamp": "2026-11-20T20:00:10.000Z", "type": "gemini", "content": "SECRET ANSWER", "model": "gemini-2.5-pro",
+      "tokens": { "input": 1200, "output": 300, "cached": 800, "thoughts": 120, "tool": 50, "total": 1670 } },
+    { "id": "m3", "timestamp": "2026-11-20T20:04:00.000Z", "type": "gemini", "content": "...", "model": "gemini-2.5-flash",
+      "tokens": { "input": 500, "output": 100, "cached": 0, "thoughts": 0, "tool": 0, "total": 600 } }
+  ]
+}

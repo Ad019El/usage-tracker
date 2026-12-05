@@ -1,0 +1,11 @@
+{
+  "login": "octodev",
+  "copilot_plan": "individual_pro",
+  "access_type_sku": "plus_monthly_subscriber",
+  "quota_reset_date": "2026-12-01",
+  "quota_snapshots": {
+    "chat": { "entitlement": 0, "remaining": 0, "percent_remaining": 100.0, "unlimited": true, "overage_count": 0 },
+    "completions": { "entitlement": 0, "remaining": 0, "percent_remaining": 100.0, "unlimited": true },
+    "premium_interactions": { "entitlement": 300, "remaining": 114, "percent_remaining": 38.0, "unlimited": false, "overage_count": 0, "overage_permitted": false }
+  }
+}
