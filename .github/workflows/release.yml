@@ -69,7 +69,7 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Tracker ${{ github.ref_name }}
           releaseDraft: true
-          includeUpdaterJson: ${{ steps.opts.outputs.updater == '1' }}
+          uploadUpdaterJson: ${{ steps.opts.outputs.updater == '1' }}
           args: >-
             --bundles ${{ matrix.bundles }}
             --config '${{ steps.opts.outputs.config }}'
