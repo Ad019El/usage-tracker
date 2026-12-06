@@ -685,3 +685,193 @@ input.key {
 .tray-icons > .btn {
   justify-self: start;
 }
+
+/* --- Priority: what needs you, above the cards --- */
+.priority {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pri-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.pri-title {
+  margin: 0;
+  padding: 6px 10px 4px;
+  font: 500 10px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pri-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pri-item:first-of-type {
+  border-top: 0;
+}
+
+.pri-item:hover {
+  background: var(--surface-2);
+}
+
+.pri-item.static {
+  cursor: default;
+}
+
+.pri-who {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pri-limit {
+  font: 11px var(--font-mono);
+  color: var(--muted);
+}
+
+.pri-note {
+  grid-column: 1 / -1;
+  font: 11px var(--font-mono);
+  color: var(--muted);
+}
+
+.pri-used-up .pri-note,
+.pri-burning .pri-note {
+  color: var(--crit);
+  font-weight: 600;
+}
+
+.pri-running-out .pri-note {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.pri-unused .pri-note {
+  color: var(--ok);
+}
+
+.all-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: 11px var(--font-mono);
+  color: var(--muted);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.dot.ok {
+  background: var(--ok);
+}
+
+/* --- Pace mark: where an even pace would be now --- */
+.bar {
+  position: relative;
+}
+
+.pace-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* --- Balances and plan value --- */
+.balance {
+  --level: var(--muted);
+}
+
+.balance-amount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.plan-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.plan-input {
+  width: 58px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+
+.plan-value {
+  color: var(--ok);
+  font-size: 11px;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice {
+  margin: 0 0 8px;
+  font: 11px var(--font-mono);
+  color: var(--ok);
+}
+
+/* Privacy mode: the tray shows the logo; blur any label that still reaches the panel. */
+:root[data-privacy="on"] .who,
+:root[data-privacy="on"] .pri-who .muted {
+  filter: blur(4px);
+}

@@ -5,6 +5,7 @@ import { api, type AppInfo, type Config, type Platform, type StatusDocument } fr
 import { h, ring } from "./dom";
 import { clock, duration, pct, secondsUntil } from "./format";
 import { renderSettings } from "./settings";
+import { shareCard } from "./share";
 import { renderStatus } from "./status";
 
 const view = new URLSearchParams(location.search).get("view") ?? "panel";
@@ -15,11 +16,14 @@ let config: Config | null = null;
 let platform: Platform | null = null;
 let info: AppInfo | null = null;
 let page: "status" | "settings" = "status";
+/** Transient message under the header (share result, clipboard fallback). */
+let notice: string | null = null;
 
 function applyTheme() {
   document.documentElement.dataset.theme = config?.theme ?? "system";
   document.documentElement.dataset.os = platform?.os ?? "linux";
   document.documentElement.dataset.view = view;
+  document.documentElement.dataset.privacy = config?.privacy_mode ? "on" : "off";
 }
 
 function header(): HTMLElement {
@@ -62,7 +66,37 @@ function renderPanel() {
             return config;
           },
         })
-      : renderStatus(status);
+      : renderStatus(status, {
+          planPrices: config?.plan_prices ?? {},
+          showLabels: config?.show_account_labels ?? true,
+          notice,
+          onPlanPrice: async (key, value) => {
+            if (!config) return;
+            const prices = { ...config.plan_prices };
+            if (value > 0) prices[key] = value;
+            else delete prices[key];
+            config = await api.setConfig({ ...config, plan_prices: prices });
+            render();
+          },
+          onShare: (account) => {
+            if (!status) return;
+            shareCard(account, status, Boolean(config?.show_account_labels && !config?.privacy_mode))
+              .then((m) => {
+                notice = m;
+                render();
+              })
+              .catch((e) => {
+                notice = `Could not share: ${String(e)}`;
+                render();
+              });
+            setTimeout(() => {
+              if (notice) {
+                notice = null;
+                if (page === "status") render();
+              }
+            }, 4000);
+          },
+        });
   const shell = h("div", { class: "shell" }, header(), h("main", { class: "scroll" }, body), footer());
   root.replaceChildren(shell);
 }

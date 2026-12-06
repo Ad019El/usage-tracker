@@ -209,6 +209,7 @@ export function renderSettings(ctx: Ctx): HTMLElement {
     ["gemini", "Gemini CLI", "Tokens from local sessions; live refresh asks Google for quota (Workspace / Code Assist accounts)."],
     ["qwen", "Qwen Code", "Tokens and cost from local sessions."],
     ["opencode", "OpenCode", "Tokens and cost from local sessions (your own API keys, so no plan limit)."],
+    ["openrouter", "OpenRouter", "Paste a management key for your credit balance and spend, or any key for that key's spend (or set OPENROUTER_API_KEY)."],
     ["zai", "z.ai GLM Coding Plan", "Add your API key below (or set Z_AI_API_KEY)."],
     ["kimi", "Kimi Code", "Add your API key below (or set KIMI_CODE_API_KEY)."],
     ["cline", "Cline", "Tokens and the cost Cline reports, from its task history in VS Code, Cursor or Windsurf."],
@@ -241,7 +242,9 @@ export function renderSettings(ctx: Ctx): HTMLElement {
           { class: "provider" },
           field(name, toggle(c[id].enabled, (v) => ((c[id].enabled = v), save()))),
           field("Live refresh", toggle(c[id].live_refresh, (v) => ((c[id].live_refresh = v), save()), !c[id].enabled), hint),
-          id === "zai" || id === "kimi" ? field("API key", keyInput(c[id].api_key ?? "", (v) => ((c[id].api_key = v || null), save()))) : null,
+          id === "zai" || id === "kimi" || id === "openrouter"
+            ? field("API key", keyInput(c[id].api_key ?? "", (v) => ((c[id].api_key = v || null), save())))
+            : null,
         ),
       ),
       p.os === "windows"
@@ -263,6 +266,11 @@ export function renderSettings(ctx: Ctx): HTMLElement {
         number(c.alerts.burn_rate_minutes, 0, 1440, (v) => ((c.alerts.burn_rate_minutes = v), save())),
         "Warn when the current pace hits the limit within this time. 0 = off",
       ),
+      field(
+        "Use it or lose it",
+        toggle(c.alerts.use_it_or_lose_it, (v) => ((c.alerts.use_it_or_lose_it = v), save())),
+        "A weekly or monthly limit that resets within 24 hours with more than half left",
+      ),
       field("Sound", toggle(c.alerts.sound, (v) => ((c.alerts.sound = v), save())), "Off by default"),
     ),
     h(
@@ -270,6 +278,7 @@ export function renderSettings(ctx: Ctx): HTMLElement {
       { class: "group" },
       h("h3", {}, "Display"),
       h("p", { class: "hint" }, "Choose what each tray icon shows. Several icons let you watch, say, Claude's 5-hour and Codex's weekly side by side."),
+      h("p", { class: "hint" }, "Open an account's Usage section to set what its plan costs per month; Tracker then shows whether the usage is worth it."),
       trayIconsEditor(c, save, providers.map(([id, name]) => [id, name] as [ProviderId, string])),
       field(
         "Theme",
@@ -284,6 +293,11 @@ export function renderSettings(ctx: Ctx): HTMLElement {
         ),
       ),
       field("Show account emails", toggle(c.show_account_labels, (v) => ((c.show_account_labels = v), save()))),
+      field(
+        "Privacy mode",
+        toggle(c.privacy_mode, (v) => ((c.privacy_mode = v), save())),
+        "Logo instead of numbers in the tray and no account emails, for screen sharing",
+      ),
       field("Refresh every (seconds)", number(c.refresh_interval_secs, 15, 3600, (v) => ((c.refresh_interval_secs = v), save()))),
     ),
     h(

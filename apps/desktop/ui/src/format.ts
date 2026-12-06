@@ -25,6 +25,20 @@ export function pct(n: number): string {
   return `${Math.round(n)}%`;
 }
 
+/** A balance or spend amount in its own unit. */
+export function amount(n: number, unit: "usd" | "credits" | "requests" | "tokens"): string {
+  switch (unit) {
+    case "usd":
+      return usd(n);
+    case "credits":
+      return `${Math.round(n)} credits`;
+    case "requests":
+      return `${Math.round(n)} requests`;
+    case "tokens":
+      return `${tokens(n)} tok`;
+  }
+}
+
 export function total(t: {
   input: number;
   output: number;

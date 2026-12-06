@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-export type ProviderId = "claude" | "codex" | "cursor" | "copilot" | "gemini" | "qwen" | "opencode" | "zai" | "kimi" | "cline" | "roo" | "kilo" | "continue" | "crush" | "goose";
+export type ProviderId = "claude" | "codex" | "cursor" | "copilot" | "gemini" | "qwen" | "opencode" | "openrouter" | "zai" | "kimi" | "cline" | "roo" | "kilo" | "continue" | "crush" | "goose";
 export type Level = "ok" | "warn" | "critical";
 
 export interface TokenTotals {
@@ -42,6 +42,21 @@ export interface LimitView {
   projection: Projection;
 }
 
+export type MetricUnit = "usd" | "credits" | "requests" | "tokens";
+
+/** A credit balance or a spend total: no percentage, so it never drives the tray. */
+export interface Balance {
+  key: string;
+  label: string;
+  kind: "available" | "spent";
+  unit: MetricUnit;
+  amount: number;
+  limit?: number;
+  resets_at?: string | null;
+  source: LimitView["source"];
+  observed_at: string;
+}
+
 export interface ProjectUsage {
   project: string;
   total_tokens: number;
@@ -52,6 +67,7 @@ export interface UsageSummary {
   today: TokenTotals;
   today_cost_usd: number;
   last_5h: TokenTotals;
+  last_5h_cost_usd: number;
   last_7d: TokenTotals;
   last_7d_cost_usd: number;
   unpriced_tokens_7d: number;
@@ -70,8 +86,11 @@ export interface AccountView {
   credential: "present" | "expired" | "missing" | "api_key";
   environments: { env_id: string; env_label: string; source_dir: string; usage: UsageSummary }[];
   limits: LimitView[];
+  balances: Balance[];
   usage: UsageSummary;
   warnings: string[];
+  plan_price_usd?: number | null;
+  plan_value_multiple?: number | null;
 }
 
 export interface StatusDocument {
@@ -122,6 +141,7 @@ export interface Config {
   gemini: ProviderSettings;
   qwen: ProviderSettings;
   opencode: ProviderSettings;
+  openrouter: ProviderSettings;
   zai: ProviderSettings;
   kimi: ProviderSettings;
   cline: ProviderSettings;
@@ -132,7 +152,21 @@ export interface Config {
   goose: ProviderSettings;
   wsl: { enabled: boolean; include_stopped: boolean; exclude: string[] };
   include_windows_host: boolean;
-  alerts: { enabled: boolean; thresholds: number[]; on_reset: boolean; burn_rate_minutes: number; sound: boolean };
+  alerts: {
+    enabled: boolean;
+    thresholds: number[];
+    on_reset: boolean;
+    burn_rate_minutes: number;
+    use_it_or_lose_it: boolean;
+    sound: boolean;
+  };
+  guard: {
+    enabled: boolean;
+    warn_session_usd: number;
+    stop_session_usd: number;
+    stop_session_percent: number;
+    stop_weekly_percent: number;
+  };
   autostart: boolean;
   theme: Theme;
   tray_display: TrayDisplay;
@@ -140,6 +174,8 @@ export interface Config {
   write_status_json: boolean;
   show_account_labels: boolean;
   hidden_accounts: string[];
+  privacy_mode: boolean;
+  plan_prices: Record<string, number>;
   check_updates: boolean;
 }
 

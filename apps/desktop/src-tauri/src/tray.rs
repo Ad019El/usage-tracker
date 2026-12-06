@@ -260,7 +260,18 @@ fn tooltip(doc: &StatusDocument) -> String {
 pub fn update(app: &AppHandle, doc: &StatusDocument, cfg: &Config) {
     let app2 = app.clone();
     let doc = doc.clone();
-    let icons = cfg.effective_tray_icons();
+    let privacy = cfg.privacy_mode;
+    // Privacy mode: never show a number in the tray; the icon becomes the logo.
+    let icons: Vec<TrayIconSettings> = cfg
+        .effective_tray_icons()
+        .into_iter()
+        .map(|mut i| {
+            if privacy {
+                i.style = TrayStyle::Logo;
+            }
+            i
+        })
+        .collect();
     let _ = app.run_on_main_thread(move || {
         for (i, icon) in icons.iter().enumerate() {
             let id = tray_id(i);
@@ -276,7 +287,9 @@ pub fn update(app: &AppHandle, doc: &StatusDocument, cfg: &Config) {
             let _ = tray.set_icon(Some(icon_image(Some(&doc), icon, ICON_SIZE)));
             let reading = tracker_core::tray::resolve(&doc, icon, chrono::Utc::now());
             // The default single icon keeps the all-tools summary; custom icons say what they follow.
-            let tip = if icons.len() == 1 && icon == &TrayIconSettings::default() {
+            let tip = if privacy {
+                brand::APP_NAME.to_string()
+            } else if icons.len() == 1 && icon == &TrayIconSettings::default() {
                 tooltip(&doc)
             } else {
                 format!("{} · {}", brand::APP_NAME, reading.tooltip)
