@@ -1,3 +1,7 @@
+// Windows-only packaging helpers: on Linux they are intentionally unused, and clippy runs
+// with -D warnings, so silence dead_code there (tests still exercise the enum).
+#![cfg_attr(all(not(windows), not(test)), allow(dead_code))]
+
 //! Microsoft Store (MSIX) build. Compiled in when `TRACKER_STORE=1` at build time (only the
 //! Store workflow, `.github/workflows/store.yml`, sets it). In that build:
 //!
@@ -133,7 +137,7 @@ mod imp {
         Package::Current()
             .and_then(|p| p.Id())
             .and_then(|id| id.FamilyName())
-            .map(|f| f.to_string())
+            .map(|f| f.to_string_lossy().into_owned())
             .ok()
     }
 }
