@@ -88,6 +88,7 @@
     resetText: el.querySelector("[data-reset-text]"),
   }));
   const warn = document.querySelector(".peek-warn");
+  const priRunning = document.querySelector("[data-pri-running]");
   const clock = document.querySelector("[data-clock]");
   const duration = (s) => {
     const m = Math.floor(s / 60);
@@ -106,6 +107,10 @@
       if (m.resetText) m.resetText.textContent = duration(Math.max(60, m.reset - t * 2400));
     }
     if (warn && meters[0]) warn.hidden = meters[0].from + (meters[0].to - meters[0].from) * t < 70;
+    if (priRunning && meters[0]) {
+      const v = Math.round(meters[0].from + (meters[0].to - meters[0].from) * t);
+      priRunning.textContent = `5-hour ${v}%`;
+    }
     if (clock) {
       const mins = 14 * 60 + 32 + Math.floor(t * 40);
       clock.textContent = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;

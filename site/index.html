@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tracker: usage limits for Claude Code, Codex, Cursor, Copilot and Gemini CLI</title>
-    <meta name="description" content="See how much of your Claude Code, Codex and Cursor limits you have used, from the tray. Windows, Linux and WSL. Read from local files. Free and MIT." />
-    <meta property="og:title" content="Tracker: usage limits for Claude Code, Codex and Cursor" />
-    <meta property="og:description" content="5-hour and weekly limits, reset times, pace and burn-rate alerts in your tray. Windows, Linux and WSL." />
+    <title>Tracker: AI coding limits and a spending guard for Claude Code, Codex and Cursor</title>
+    <meta name="description" content="5-hour and weekly limits for Claude Code, Codex, Cursor and more, in your tray. Warns before you run out, nudges before a weekly limit expires unused, and stops a runaway agent at a dollar cap. Windows, Linux and WSL. Free and MIT." />
+    <meta property="og:title" content="Tracker: AI coding limits and a spending guard" />
+    <meta property="og:description" content="Limits, reset times, pace, use-it-or-lose-it nudges and a guard that stops a runaway agent at a dollar cap. Windows, Linux and WSL." />
     <meta property="og:url" content="https://tracker.quietbuilds.com/" />
     <meta name="theme-color" content="#0b0a09" />
     <link rel="icon" href="assets/ring.svg" type="image/svg+xml" />
     <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=2" />
+    <link rel="stylesheet" href="styles.css?v=3" />
     <script>
       try {
         const t = localStorage.getItem("theme");
@@ -32,6 +32,7 @@
         <nav class="nav" aria-label="Main">
           <a href="#how">How it works</a>
           <a href="#wsl">WSL</a>
+          <a href="#guard">Guard</a>
           <a href="#agents">For agents</a>
           <a href="#pricing">Pricing</a>
           <a href="docs.html">Docs</a>
@@ -56,8 +57,9 @@
             <h1 id="hero-title">Your AI coding limits, in the tray</h1>
             <p class="lede">
               5-hour and weekly limits for <em>Claude Code</em>, <em>Codex</em>, <em>Cursor</em>, <em>Copilot</em>,
-              <em>Gemini CLI</em> and more, with reset times, pace and a warning before you run out. Read from files
-              already on your machine. Windows, Linux and WSL.
+              <em>Gemini CLI</em> and more, with reset times, pace, a nudge before a weekly limit expires unused, and a
+              guard that stops a runaway agent at a dollar cap. Read from files already on your machine. Windows,
+              Linux and WSL.
             </p>
           </div>
 
@@ -90,6 +92,10 @@
                     <span class="peek-time num" data-clock>14:32</span>
                   </div>
                   <div class="peek-body">
+                    <div class="peek-pri">
+                      <div class="peek-pri-row running"><span>Running out</span><b class="num" data-pri-running>5-hour 46%</b></div>
+                      <div class="peek-pri-row unused"><span>Use it or lose it</span><b class="num">Weekly · 39% left</b></div>
+                    </div>
                     <div class="peek-card">
                       <div class="peek-head"><strong>Claude Code</strong><span class="peek-plan">max 5x</span></div>
                       <div class="peek-envs"><span>Windows</span><span>WSL · Ubuntu</span></div>
@@ -340,9 +346,13 @@ claude 78% · codex 29%
 
 <span class="c"># stop a long agent run near the limit</span>
 $ jq '.highest.used_percent' ~/.tracker/status.json
-78</code></pre>
+78
+
+<span class="c"># or let the guard do it before every tool call</span>
+$ tracker guard install
+$ tracker statusline install</code></pre>
             <pre role="tabpanel" id="ex-json" aria-labelledby="tab-json" hidden><code>{
-  "schema_version": 1,
+  "schema_version": 2,
   "highest": {
     "provider": "claude",
     "limit_key": "five_hour",
@@ -358,6 +368,37 @@ $ jq '.highest.used_percent' ~/.tracker/status.json
   "interval": 30,
   "on-click": "tracker-desktop --toggle"
 }</code></pre>
+          </div>
+        </section>
+
+        <!-- Guard -->
+        <section class="section split" id="guard" aria-labelledby="guard-title">
+          <div class="split-text">
+            <h2 id="guard-title">A guard, not just a gauge</h2>
+            <p>
+              A readout tells you the limit is gone after the fact. <code>tracker guard install</code> adds a
+              Claude Code hook that checks the same numbers before every tool call, and stops the call when a
+              loop is about to cost you the week.
+            </p>
+            <ul class="guard-list">
+              <li><strong>Warn at $5, stop at $15.</strong> API-equivalent spend in the last 5 hours, or 95% of the 5-hour or weekly limit. All four caps are yours to change.</li>
+              <li><strong>Fresh or nothing.</strong> If <code>status.json</code> is older than 10 minutes the guard lets the call through rather than blocking on stale numbers.</li>
+              <li><strong>Nothing hidden.</strong> The installer backs up <code>~/.claude/settings.json</code> once, is idempotent, and <code>tracker guard uninstall</code> takes it out again.</li>
+            </ul>
+            <p class="fine">Claude Code only, for now; Codex has no stable hook contract.</p>
+          </div>
+          <div class="code">
+            <pre><code>$ tracker guard install
+Guard hook installed in
+  ~/.claude/settings.json
+Caps: warn $5.00, stop $15.00 per 5 hours;
+      95% of the 5-hour and weekly limit.
+
+$ tracker guard check
+Tracker guard: the 5-hour limit is at 96%
+(guard stops at 95%). It resets at 02:00.
+$ echo $?
+2</code></pre>
           </div>
         </section>
 
@@ -392,6 +433,12 @@ $ jq '.highest.used_percent' ~/.tracker/status.json
               <h2 id="faq-title">Frequently asked questions</h2>
             </div>
             <details>
+              <summary>Can Tracker stop an agent from overspending?</summary>
+              <div>
+                <p>Yes, for Claude Code. <code>tracker guard install</code> adds a <code>PreToolUse</code> hook that runs <code>tracker guard check</code> before each tool call. It warns at $5 of the last 5 hours, blocks at $15, and blocks at 95% of the 5-hour or weekly limit; change the caps under <code>"guard"</code> in <code>~/.tracker/config.json</code>. The guard only trusts a <code>status.json</code> under 10 minutes old, so keep the app or <code>tracker watch</code> running.</p>
+              </div>
+            </details>
+            <details>
               <summary>Which files does Tracker read?</summary>
               <div>
                 <p>Only what your AI tools already keep:</p>
@@ -400,6 +447,7 @@ $ jq '.highest.used_percent' ~/.tracker/status.json
                   <li>Codex: <code>~/.codex/auth.json</code> and the <code>token_count</code> events in <code>~/.codex/sessions</code>.</li>
                   <li>Cursor: three sign-in keys from its local settings database.</li>
                   <li>Copilot: the login your editor's Copilot plugin saved. Gemini CLI, Qwen Code and OpenCode: token counts in their local session files.</li>
+                  <li>OpenRouter: your API key, for the credit balance or that key's spend. Nothing else is read.</li>
                 </ul>
                 <p>Prompts, code and answers in those logs are skipped and never stored. Tracker never writes to these files. Run <code>tracker sources</code> to see the exact list on your machine.</p>
               </div>
