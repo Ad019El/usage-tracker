@@ -86,6 +86,7 @@ pub fn registry() -> Vec<Box<dyn Provider>> {
         Box::new(goose::Goose),
         Box::new(keyed::ZAI),
         Box::new(keyed::KIMI),
+        Box::new(keyed::OPENROUTER),
     ]
 }
 

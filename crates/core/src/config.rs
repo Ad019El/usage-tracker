@@ -183,6 +183,9 @@ pub struct AlertSettings {
     /// Burn-rate alert: warn when the current pace hits 100% within this many minutes (and
     /// before the window resets). 0 disables.
     pub burn_rate_minutes: u32,
+    /// "Use it or lose it": a weekly/monthly window resets within 24 hours with more than half
+    /// of it left.
+    pub use_it_or_lose_it: bool,
     /// Play the OS notification sound. Off by default.
     pub sound: bool,
 }
@@ -194,7 +197,36 @@ impl Default for AlertSettings {
             thresholds: vec![70, 90],
             on_reset: true,
             burn_rate_minutes: 90,
+            use_it_or_lose_it: true,
             sound: false,
+        }
+    }
+}
+
+/// Spending guard for Claude Code hooks (`tracker guard install`). Checked by
+/// `tracker guard check` before each tool call; blocking happens in the agent, not here.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GuardSettings {
+    pub enabled: bool,
+    /// Warn (but allow) once the last 5 hours cost more than this. 0 disables.
+    pub warn_session_usd: f64,
+    /// Block once the last 5 hours cost more than this. 0 disables.
+    pub stop_session_usd: f64,
+    /// Block when the 5-hour limit is at or above this percent. 0 disables.
+    pub stop_session_percent: f64,
+    /// Block when the weekly limit is at or above this percent. 0 disables.
+    pub stop_weekly_percent: f64,
+}
+
+impl Default for GuardSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            warn_session_usd: 5.0,
+            stop_session_usd: 15.0,
+            stop_session_percent: 95.0,
+            stop_weekly_percent: 95.0,
         }
     }
 }
@@ -212,6 +244,7 @@ pub struct Config {
     pub gemini: ProviderSettings,
     pub qwen: ProviderSettings,
     pub opencode: ProviderSettings,
+    pub openrouter: ProviderSettings,
     pub zai: ProviderSettings,
     pub kimi: ProviderSettings,
     pub cline: ProviderSettings,
@@ -225,6 +258,7 @@ pub struct Config {
     /// Inside WSL on Linux: also read the Windows user profile under `/mnt/c/Users`.
     pub include_windows_host: bool,
     pub alerts: AlertSettings,
+    pub guard: GuardSettings,
     pub autostart: bool,
     pub theme: Theme,
     pub tray_display: TrayDisplay,
@@ -237,6 +271,11 @@ pub struct Config {
     pub show_account_labels: bool,
     /// Hide individual accounts by id.
     pub hidden_accounts: Vec<String>,
+    /// Blur account labels and show the logo instead of usage, for screen sharing.
+    pub privacy_mode: bool,
+    /// What each plan costs per month, in USD, keyed by provider (`claude`) or account id
+    /// (`claude:ab12...`). Used only to show "usage vs what you pay".
+    pub plan_prices: std::collections::BTreeMap<String, f64>,
     /// Check tracker.quietbuilds.com once a day for a signed update (sends only the app
     /// version and target). Updates install only when you choose to.
     pub check_updates: bool,
@@ -254,6 +293,7 @@ impl Default for Config {
             gemini: ProviderSettings::default(),
             qwen: ProviderSettings::default(),
             opencode: ProviderSettings::default(),
+            openrouter: ProviderSettings::live(),
             zai: ProviderSettings::live(),
             kimi: ProviderSettings::live(),
             cline: ProviderSettings::default(),
@@ -265,6 +305,7 @@ impl Default for Config {
             wsl: WslSettings::default(),
             include_windows_host: false,
             alerts: AlertSettings::default(),
+            guard: GuardSettings::default(),
             autostart: false,
             theme: Theme::System,
             tray_display: TrayDisplay::HighestPercent,
@@ -272,6 +313,8 @@ impl Default for Config {
             write_status_json: true,
             show_account_labels: true,
             hidden_accounts: Vec::new(),
+            privacy_mode: false,
+            plan_prices: Default::default(),
             check_updates: true,
         }
     }
@@ -300,6 +343,7 @@ impl Config {
             ProviderId::Gemini => &self.gemini,
             ProviderId::Qwen => &self.qwen,
             ProviderId::OpenCode => &self.opencode,
+            ProviderId::OpenRouter => &self.openrouter,
             ProviderId::Zai => &self.zai,
             ProviderId::Kimi => &self.kimi,
             ProviderId::Cline => &self.cline,
@@ -320,6 +364,7 @@ impl Config {
             ProviderId::Gemini => &mut self.gemini,
             ProviderId::Qwen => &mut self.qwen,
             ProviderId::OpenCode => &mut self.opencode,
+            ProviderId::OpenRouter => &mut self.openrouter,
             ProviderId::Zai => &mut self.zai,
             ProviderId::Kimi => &mut self.kimi,
             ProviderId::Cline => &mut self.cline,
@@ -338,6 +383,11 @@ impl Config {
         self.alerts.thresholds.retain(|t| (1..=100).contains(t));
         self.alerts.thresholds.sort_unstable();
         self.alerts.thresholds.dedup();
+        self.guard.warn_session_usd = self.guard.warn_session_usd.max(0.0);
+        self.guard.stop_session_usd = self.guard.stop_session_usd.max(0.0);
+        self.guard.stop_session_percent = self.guard.stop_session_percent.clamp(0.0, 100.0);
+        self.guard.stop_weekly_percent = self.guard.stop_weekly_percent.clamp(0.0, 100.0);
+        self.plan_prices.retain(|_, v| *v > 0.0);
         self
     }
 

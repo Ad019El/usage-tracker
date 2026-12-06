@@ -197,11 +197,14 @@ mod tests {
             credential: crate::model::CredentialState::Present,
             environments: vec![],
             limits,
+            balances: vec![],
             usage: crate::aggregate::UsageSummary {
                 today_cost_usd: cost,
                 ..Default::default()
             },
             warnings: vec![],
+            plan_price_usd: None,
+            plan_value_multiple: None,
         }
     }
 

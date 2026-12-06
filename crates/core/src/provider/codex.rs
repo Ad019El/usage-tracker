@@ -154,6 +154,7 @@ impl Provider for Codex {
             limits,
             events,
             warnings,
+            balances: Vec::new(),
         })
     }
 }

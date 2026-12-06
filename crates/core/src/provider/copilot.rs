@@ -143,6 +143,7 @@ impl Provider for Copilot {
             limits,
             events: Vec::new(),
             warnings,
+            balances: Vec::new(),
         })
     }
 }

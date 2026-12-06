@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::history::{self, History};
 use crate::model::{
-    AccountInfo, CredentialState, Environment, LimitSource, LimitWindow, ProviderId,
+    AccountInfo, Balance, CredentialState, Environment, LimitSource, LimitWindow, ProviderId,
     ProviderReading, TokenTotals, UsageEvent,
 };
 use crate::pricing;
@@ -59,6 +59,8 @@ pub struct UsageSummary {
     pub today: TokenTotals,
     pub today_cost_usd: f64,
     pub last_5h: TokenTotals,
+    /// API-equivalent cost of the last 5 hours (the guard's session budget).
+    pub last_5h_cost_usd: f64,
     pub last_7d: TokenTotals,
     pub last_7d_cost_usd: f64,
     /// Tokens in the last 7 days from models missing from the price table.
@@ -116,9 +118,19 @@ pub struct AccountView {
     pub credential: CredentialState,
     pub environments: Vec<EnvUsage>,
     pub limits: Vec<LimitView>,
+    /// Credit balances and spend totals the provider reports.
+    #[serde(default)]
+    pub balances: Vec<Balance>,
     /// Combined across environments (deduplicated).
     pub usage: UsageSummary,
     pub warnings: Vec<String>,
+    /// Monthly price of the plan, in USD, when the user configured one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_price_usd: Option<f64>,
+    /// 7-day usage value divided by the 7-day share of `plan_price_usd`: 2.0 means "twice what
+    /// I pay for". `None` when either side is unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan_value_multiple: Option<f64>,
 }
 
 impl AccountView {
@@ -206,6 +218,7 @@ pub fn summarize(
         }
         if e.ts >= now - Duration::hours(5) {
             s.last_5h.add(&e.tokens);
+            s.last_5h_cost_usd += c;
         }
         models.entry(e.model.clone()).or_default().add(&e.tokens);
         if let Some(reported) = e.cost_usd {
@@ -337,6 +350,31 @@ pub fn merge(
                 })
                 .collect();
 
+            // Freshest balance per key, same rule as limits.
+            let mut bbest: BTreeMap<String, Balance> = BTreeMap::new();
+            let mut border: Vec<String> = Vec::new();
+            for r in &rs {
+                for b in &r.balances {
+                    let replace = match bbest.get(&b.key) {
+                        None => {
+                            border.push(b.key.clone());
+                            true
+                        }
+                        Some(cur) => {
+                            (b.observed_at, source_rank(b.source))
+                                > (cur.observed_at, source_rank(cur.source))
+                        }
+                    };
+                    if replace {
+                        bbest.insert(b.key.clone(), b.clone());
+                    }
+                }
+            }
+            let balances: Vec<Balance> = border
+                .into_iter()
+                .filter_map(|k| bbest.remove(&k))
+                .collect();
+
             let environments = rs
                 .iter()
                 .map(|r| EnvUsage {
@@ -377,8 +415,11 @@ pub fn merge(
                 credential,
                 environments,
                 limits,
+                balances,
                 usage,
                 warnings,
+                plan_price_usd: None,
+                plan_value_multiple: None,
             }
         })
         .collect();
@@ -473,6 +514,7 @@ mod tests {
             limits,
             events,
             warnings: vec![],
+            balances: Vec::new(),
         }
     }
 

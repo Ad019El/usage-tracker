@@ -200,6 +200,7 @@ impl Provider for VsCodeAgent {
             limits: Vec::new(),
             events,
             warnings: Vec::new(),
+            balances: Vec::new(),
         })
     }
 }

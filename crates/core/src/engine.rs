@@ -173,9 +173,10 @@ impl Engine {
             }
         }
 
-        // Respect visibility settings.
+        // Respect visibility settings. Privacy mode hides labels everywhere: panel, menu, tray
+        // tooltip and status.json.
         readings.retain(|r| !self.config.hidden_accounts.contains(&r.account.id));
-        if !self.config.show_account_labels {
+        if !self.config.show_account_labels || self.config.privacy_mode {
             for r in &mut readings {
                 r.account.label = None;
             }
@@ -197,7 +198,8 @@ impl Engine {
         self.history.prune(now);
 
         let tz = chrono::Local::now().offset().fix();
-        let accounts = aggregate::merge(&readings, &envs, &self.history, now, tz);
+        let mut accounts = aggregate::merge(&readings, &envs, &self.history, now, tz);
+        apply_plans(&mut accounts, &self.config.plan_prices);
         let alerts = if opts.fire_alerts {
             self.alerts.evaluate(
                 &accounts,
@@ -232,6 +234,27 @@ impl Engine {
         RefreshOutcome {
             status: doc,
             alerts,
+        }
+    }
+}
+
+/// Attach the configured plan price and "usage vs what you pay" multiple. The price is keyed by
+/// account id first, then by provider, so one plan price covers every account of a provider.
+fn apply_plans(
+    accounts: &mut [aggregate::AccountView],
+    prices: &std::collections::BTreeMap<String, f64>,
+) {
+    for a in accounts {
+        let price = prices
+            .get(&a.account.id)
+            .or_else(|| prices.get(a.provider.as_str()))
+            .copied()
+            .filter(|p| *p > 0.0);
+        let Some(price) = price else { continue };
+        a.plan_price_usd = Some(price);
+        let weekly_price = price * 7.0 / 30.44;
+        if a.usage.last_7d_cost_usd > 0.0 && weekly_price > 0.0 {
+            a.plan_value_multiple = Some(a.usage.last_7d_cost_usd / weekly_price);
         }
     }
 }
@@ -353,14 +376,33 @@ mod tests {
         };
         let state = tempfile::tempdir().unwrap();
         let mut e = engine(state.path(), vec![env]);
-        let mut c = Config {
+        let c = Config {
             show_account_labels: false,
+            plan_prices: [("claude".to_string(), 20.0)].into_iter().collect(),
             ..Config::default()
         };
         e.set_config(c.clone()).unwrap();
         let doc = e.refresh(now(), RefreshOptions::CLI).status;
         assert_eq!(doc.accounts.len(), 1);
         assert!(doc.accounts[0].account.label.is_none());
+        assert_eq!(doc.accounts[0].plan_price_usd, Some(20.0));
+        assert!(
+            doc.accounts[0]
+                .plan_value_multiple
+                .is_some_and(|m| m >= 0.0),
+            "usage in the fixture is priced and compared with the plan"
+        );
+
+        // Privacy mode hides labels on its own.
+        let mut c = Config {
+            show_account_labels: true,
+            privacy_mode: true,
+            ..Config::default()
+        };
+        e.set_config(c.clone()).unwrap();
+        let doc = e.refresh(now(), RefreshOptions::CLI).status;
+        assert!(doc.accounts[0].account.label.is_none());
+        c.privacy_mode = false;
         c.hidden_accounts.push(doc.accounts[0].account.id.clone());
         e.set_config(c).unwrap();
         assert!(e

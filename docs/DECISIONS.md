@@ -241,3 +241,41 @@ endpoint, with the login the vendor's tool saved; nothing goes to us). Codex sta
 default because its session logs carry a fresh reading every turn. Verified on the dev machine:
 live refresh returned current 5-hour and weekly numbers and a correct burn-rate warning.
 
+
+### D28. What needs you first, and use-it-or-lose-it
+Research against OpenUsage (macOS) and the newer tray trackers showed the same gap everywhere:
+a list of meters is not a decision. Added, without new data sources:
+
+* a **Priority** block above the cards (used up, running out, burning fast, use it or lose it),
+  with an **All clear** state, derived from `used_percent` and the existing projection;
+* a **pace mark** on each bar at `elapsed_fraction` (the number was already computed, only shown
+  as text);
+* a **Use it or lose it** alert: a window of at least a day that resets within 24 hours with more
+  than half left. Once per window, no sound, excluded for the 5-hour session. The rule matches
+  what people actually complain about (a Max week expiring at 40% used), and is cheap because
+  `window_seconds` is already on every reading.
+
+### D29. Guard, status line, balances, plan value, share, privacy
+The category moved from "show limits" to "spend and do something about it". These are additions
+that need no account, no cookie and no new log parser:
+
+* `tracker guard install` writes a Claude Code `PreToolUse` hook running `tracker guard check`.
+  It exits 2 at a dollar cap on the last 5 hours or at a percentage cap, and trusts
+  `status.json` only while it is under 10 minutes old. Rationale: a readout cannot stop a loop,
+  and the loop is what costs a week. Caps are `warn_session_usd` 5, `stop_session_usd` 15,
+  95% session, 95% weekly, all editable; `guard.enabled=false` disables it.
+* `tracker statusline install` is the same one-liner for Claude Code's status line. Both edit
+  `~/.claude/settings.json`, keep `settings.json.tracker-backup` once, and are idempotent.
+* **Balances** are a separate `Balance` type, not a `LimitWindow`: a credit balance has no
+  "used percent" and must never drive the tray, thresholds or projections. OpenRouter is the
+  first provider to use it (management key for credits, any key for its spend), and it unblocks
+  Amp, Copilot org billing and prepaid balances later.
+* **Plan value** is a number the user types in (`plan_prices`, by provider or account id).
+  `plan_value_multiple` compares 7 days of API-equivalent usage with a week of that price, and
+  is labelled as an estimate; it is not a bill.
+* **Share as PNG** is drawn in the webview on a canvas (no dependency, no Rust, no upload) and
+  copied to the clipboard, falling back to a download where `ClipboardItem` is missing. Account
+  emails are left out unless `show_account_labels`.
+* **Privacy mode** strips labels in the engine (so panel, menu, tray tooltip and status.json all
+  agree) and forces the tray icon to the logo. It is a manual switch, not screen-share
+  detection: detection is unreliable on Windows and absent on Wayland.

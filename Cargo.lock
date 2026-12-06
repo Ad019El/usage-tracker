@@ -5060,6 +5060,7 @@ dependencies = [
  "assert_cmd",
  "chrono",
  "clap",
+ "dirs 7.0.0",
  "serde_json",
  "tempfile",
  "tracker-core",

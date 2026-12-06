@@ -178,6 +178,7 @@ impl Provider for Goose {
             limits: Vec::new(),
             events,
             warnings,
+            balances: Vec::new(),
         })
     }
 }

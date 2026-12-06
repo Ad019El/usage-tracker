@@ -2,7 +2,7 @@
 
 use chrono::{DateTime, Utc};
 use tracker_core::aggregate::{AccountView, LimitView};
-use tracker_core::model::CredentialState;
+use tracker_core::model::{Balance, BalanceKind, CredentialState, MetricUnit};
 use tracker_core::projection::Level;
 use tracker_core::status::StatusDocument;
 use tracker_core::timefmt::human_duration;
@@ -67,6 +67,43 @@ fn limit_line(l: &LimitView, color: bool) -> String {
     s
 }
 
+fn money(v: f64) -> String {
+    if v.abs() >= 1000.0 {
+        format!("${v:.0}")
+    } else {
+        format!("${v:.2}")
+    }
+}
+
+fn amount(unit: MetricUnit, v: f64) -> String {
+    match unit {
+        MetricUnit::Usd => money(v),
+        MetricUnit::Credits => format!("{v:.0} credits"),
+        MetricUnit::Requests => format!("{v:.0} requests"),
+        MetricUnit::Tokens => format!("{} tok", tokens(v.max(0.0) as u64)),
+    }
+}
+
+fn balance_line(b: &Balance) -> String {
+    let left = |b: &Balance| amount(b.unit, b.amount);
+    let cap = |b: &Balance| b.limit.map(|l| amount(b.unit, l));
+    let text = match (b.kind, cap(b)) {
+        (BalanceKind::Available, Some(c)) => format!("{} left of {c}", left(b)),
+        (BalanceKind::Available, None) => format!("{} left", left(b)),
+        (BalanceKind::Spent, Some(c)) => format!("{} of {c} used", left(b)),
+        (BalanceKind::Spent, None) => format!("{} used", left(b)),
+    };
+    let mut s = format!("  {:<22} {text}", b.label);
+    if let Some(r) = b.resets_at {
+        s.push_str(&format!(
+            "  resets in {}",
+            human_duration((r - Utc::now()).num_seconds().max(0))
+        ));
+    }
+    s.push('\n');
+    s
+}
+
 fn account_block(a: &AccountView, color: bool) -> String {
     let mut s = String::new();
     let no_plan_limit = a.credential == CredentialState::ApiKey;
@@ -93,6 +130,17 @@ fn account_block(a: &AccountView, color: bool) -> String {
     }
     for l in &a.limits {
         s.push_str(&limit_line(l, color));
+    }
+    for b in &a.balances {
+        s.push_str(&balance_line(b));
+    }
+    if let Some(price) = a.plan_price_usd {
+        match a.plan_value_multiple {
+            Some(mult) => s.push_str(&format!(
+                "  plan: ${price:.0}/mo · 7-day usage is {mult:.1}x the weekly price\n"
+            )),
+            None => s.push_str(&format!("  plan: ${price:.0}/mo\n")),
+        }
     }
     let u = &a.usage;
     if u.calls_7d > 0 {

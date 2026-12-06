@@ -10,6 +10,7 @@ use std::process::ExitCode;
 use chrono::Utc;
 use clap::{Parser, Subcommand};
 use tracker_core::aggregate::AccountView;
+use tracker_core::config::Config;
 use tracker_core::engine::{Engine, RefreshOptions};
 use tracker_core::paths::Paths;
 use tracker_core::projection::Level;
@@ -17,6 +18,7 @@ use tracker_core::status::StatusDocument;
 use tracker_core::timefmt::human_duration;
 use tracker_core::{brand, model::ProviderId};
 
+mod hooks;
 mod render;
 
 #[derive(Parser)]
@@ -46,7 +48,7 @@ enum Cmd {
         /// Read ~/.tracker/status.json written by the app instead of scanning (fast).
         #[arg(long)]
         cached: bool,
-        /// Only this provider (claude, codex, cursor).
+        /// Only this provider (claude, codex, cursor, openrouter, ...).
         #[arg(long)]
         provider: Option<String>,
         /// Never call vendor endpoints, even if live refresh is enabled.
@@ -77,6 +79,42 @@ enum Cmd {
     },
     /// Print the config file path and current settings.
     Config,
+    /// Spending guard for Claude Code: install the hook, or check the current budget.
+    Guard {
+        #[command(subcommand)]
+        action: GuardCmd,
+    },
+    /// Put Tracker's one-line status in Claude Code's status line.
+    Statusline {
+        #[command(subcommand)]
+        action: StatuslineCmd,
+    },
+}
+
+#[derive(Subcommand)]
+enum GuardCmd {
+    /// Add a PreToolUse hook that warns and then blocks at the configured caps.
+    Install,
+    /// Remove the hook, leaving the rest of settings.json alone.
+    Uninstall,
+    /// Show whether the hook is installed and what the caps are.
+    Status,
+    /// Decide now: exit 0 to allow, 2 to block (what the hook runs).
+    Check {
+        /// Scan tool logs instead of reading ~/.tracker/status.json (slower).
+        #[arg(long)]
+        scan: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum StatuslineCmd {
+    /// Point Claude Code's statusLine at `tracker status --line --cached`.
+    Install,
+    /// Remove it again.
+    Uninstall,
+    /// Show whether it is installed.
+    Status,
 }
 
 fn main() -> ExitCode {
@@ -98,7 +136,7 @@ fn main() -> ExitCode {
         paths,
         color,
     ) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => ExitCode::from(code as u8),
         Err(e) => {
             eprintln!("{}: {e}", brand::APP_SLUG);
             ExitCode::FAILURE
@@ -124,7 +162,7 @@ fn fresh(paths: &Paths, offline: bool) -> StatusDocument {
     engine.refresh(Utc::now(), opts).status
 }
 
-fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<(), String> {
+fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<i32, String> {
     match cmd {
         Cmd::Status {
             json,
@@ -154,7 +192,7 @@ fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<(), String> {
             } else {
                 print!("{}", render::status_text(&doc, color, Utc::now()));
             }
-            Ok(())
+            Ok(0)
         }
         Cmd::Accounts { json } => {
             let doc = fresh(&paths, true);
@@ -178,7 +216,7 @@ fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<(), String> {
             } else {
                 print!("{}", render::accounts_text(&doc));
             }
-            Ok(())
+            Ok(0)
         }
         Cmd::Sources => {
             let engine = Engine::new(paths);
@@ -195,7 +233,7 @@ fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<(), String> {
                 );
             }
             println!("\nOnly usage numbers, account ids, plan names and token expiry are read. See docs/PROVIDERS.md.");
-            Ok(())
+            Ok(0)
         }
         Cmd::Waybar { cached } => {
             let doc = if cached {
@@ -204,7 +242,7 @@ fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<(), String> {
                 fresh(&paths, false)
             };
             println!("{}", waybar(&doc));
-            Ok(())
+            Ok(0)
         }
         Cmd::Watch { interval, alerts } => {
             let mut engine = Engine::new(paths.clone());
@@ -236,8 +274,66 @@ fn run(cmd: Cmd, paths: Paths, color: bool) -> Result<(), String> {
                 "{}",
                 serde_json::to_string_pretty(engine.config()).map_err(|e| e.to_string())?
             );
-            Ok(())
+            Ok(0)
         }
+        Cmd::Guard { action } => match action {
+            GuardCmd::Install => {
+                let p = hooks::install_guard()?;
+                let cfg = Config::load(&paths.config_json());
+                println!("Guard hook installed in {}", p.display());
+                println!(
+                    "Caps: warn at ${:.2}, stop at ${:.2} for the last 5 hours; stop at {:.0}% of \
+                     the 5-hour limit and {:.0}% of the weekly limit.",
+                    cfg.guard.warn_session_usd,
+                    cfg.guard.stop_session_usd,
+                    cfg.guard.stop_session_percent,
+                    cfg.guard.stop_weekly_percent
+                );
+                println!(
+                    "Change them under \"guard\" in {}.",
+                    paths.config_json().display()
+                );
+                Ok(0)
+            }
+            GuardCmd::Uninstall => {
+                let p = hooks::uninstall_guard()?;
+                println!("Guard hook removed from {}.", p.display());
+                Ok(0)
+            }
+            GuardCmd::Status => {
+                println!("{}", hooks::report());
+                let cfg = Config::load(&paths.config_json());
+                println!(
+                    "Caps: warn ${:.2} / stop ${:.2} per 5 hours, {:.0}% session, {:.0}% weekly ({}).",
+                    cfg.guard.warn_session_usd,
+                    cfg.guard.stop_session_usd,
+                    cfg.guard.stop_session_percent,
+                    cfg.guard.stop_weekly_percent,
+                    if cfg.guard.enabled { "on" } else { "off" }
+                );
+                Ok(0)
+            }
+            GuardCmd::Check { scan } => Ok(hooks::check(&paths, scan)),
+        },
+        Cmd::Statusline { action } => match action {
+            StatuslineCmd::Install => {
+                let p = hooks::install_statusline()?;
+                println!(
+                    "Status line installed in {}. Restart Claude Code if it does not appear.",
+                    p.display()
+                );
+                Ok(0)
+            }
+            StatuslineCmd::Uninstall => {
+                let p = hooks::uninstall_statusline()?;
+                println!("Status line removed from {}.", p.display());
+                Ok(0)
+            }
+            StatuslineCmd::Status => {
+                println!("{}", hooks::report());
+                Ok(0)
+            }
+        },
     }
 }
 

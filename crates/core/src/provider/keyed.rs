@@ -19,13 +19,15 @@ use serde_json::Value;
 use super::{Provider, ProviderError, ReadContext};
 use crate::config::Config;
 use crate::model::{
-    AccountInfo, CredentialState, Environment, LimitScope, LimitSource, LimitWindow, ProviderId,
-    ProviderReading,
+    AccountInfo, Balance, BalanceKind, CredentialState, Environment, LimitScope, LimitSource,
+    LimitWindow, MetricUnit, ProviderId, ProviderReading,
 };
 use crate::timefmt::{from_epoch_millis, parse_rfc3339};
 
 pub const ZAI_URL: &str = "https://api.z.ai/api/monitor/usage/quota/limit";
 pub const KIMI_URL: &str = "https://api.kimi.com/coding/v1/usages";
+pub const OPENROUTER_KEY_URL: &str = "https://openrouter.ai/api/v1/key";
+pub const OPENROUTER_CREDITS_URL: &str = "https://openrouter.ai/api/v1/credits";
 
 pub struct Keyed {
     pub id: ProviderId,
@@ -42,6 +44,11 @@ pub const KIMI: Keyed = Keyed {
     id: ProviderId::Kimi,
     env_vars: &["KIMI_CODE_API_KEY"],
     url: KIMI_URL,
+};
+pub const OPENROUTER: Keyed = Keyed {
+    id: ProviderId::OpenRouter,
+    env_vars: &["OPENROUTER_API_KEY"],
+    url: OPENROUTER_KEY_URL,
 };
 
 fn num(v: Option<&Value>) -> Option<f64> {
@@ -195,6 +202,71 @@ pub fn parse_kimi(v: &Value, now: DateTime<Utc>) -> Vec<LimitWindow> {
     out
 }
 
+/// OpenRouter `credits` response (management keys): `{data: {total_credits, total_usage}}`.
+pub fn parse_openrouter_credits(v: &Value, now: DateTime<Utc>) -> Vec<Balance> {
+    let d = v.get("data").unwrap_or(v);
+    let Some(total) = num(d.get("total_credits")) else {
+        return Vec::new();
+    };
+    if total <= 0.0 {
+        return Vec::new();
+    }
+    let used = num(d.get("total_usage")).unwrap_or(0.0);
+    vec![Balance {
+        key: "credits".into(),
+        label: "Credits".into(),
+        kind: BalanceKind::Available,
+        unit: MetricUnit::Usd,
+        amount: (total - used).max(0.0),
+        limit: Some(total),
+        resets_at: None,
+        source: LimitSource::Live,
+        observed_at: now,
+    }]
+}
+
+/// OpenRouter `key` response (any key): `{data: {label, usage, limit, limit_remaining,
+/// is_free_tier}}`. `limit` is null on pay-as-you-go keys, so `usage` alone is still worth
+/// showing.
+pub fn parse_openrouter_key(v: &Value, now: DateTime<Utc>) -> Vec<Balance> {
+    let d = v.get("data").unwrap_or(v);
+    let make = |key: &str, kind, amount, limit| Balance {
+        key: key.into(),
+        label: "Key spend".into(),
+        kind,
+        unit: MetricUnit::Usd,
+        amount,
+        limit,
+        resets_at: None,
+        source: LimitSource::Live,
+        observed_at: now,
+    };
+    match (num(d.get("usage")), num(d.get("limit"))) {
+        (Some(used), Some(limit)) if limit > 0.0 => {
+            vec![make("key_spend", BalanceKind::Spent, used, Some(limit))]
+        }
+        (None, Some(limit)) if limit > 0.0 => {
+            let left = num(d.get("limit_remaining")).unwrap_or(limit);
+            vec![make(
+                "key_balance",
+                BalanceKind::Available,
+                left,
+                Some(limit),
+            )]
+        }
+        (Some(used), _) if used > 0.0 => vec![make("key_spend", BalanceKind::Spent, used, None)],
+        _ => Vec::new(),
+    }
+}
+
+/// The plan label OpenRouter reports for a key, when it has one.
+pub fn parse_openrouter_label(v: &Value) -> Option<String> {
+    v.pointer("/data/label")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_string)
+}
+
 impl Keyed {
     fn key(&self, env: &Environment, cfg: &Config) -> Option<String> {
         if env.is_native() {
@@ -240,22 +312,47 @@ impl Provider for Keyed {
         let mut account = AccountInfo::hashed(self.id, &key, None, None);
         account.label = Some(format!("key …{}", &key[key.len().saturating_sub(4)..]));
         let mut limits = Vec::new();
+        let mut balances = Vec::new();
         let mut warnings = Vec::new();
         if ctx.live {
             let auth = format!("Bearer {key}");
-            match ctx
-                .http
-                .get_json(self.url, &[("Authorization", auth.as_str())])
-            {
-                Ok(v) => match self.id {
-                    ProviderId::Zai => {
-                        let (l, plan) = parse_zai(&v, ctx.now);
-                        limits = l;
-                        account.plan = plan;
-                    }
-                    _ => limits = parse_kimi(&v, ctx.now),
-                },
-                Err(e) => warnings.push(format!("live refresh failed ({e})")),
+            if self.id == ProviderId::OpenRouter {
+                // A management key answers /credits; a standard key answers /key. Try both and
+                // only complain when neither works (a 401 from the other endpoint is normal).
+                let credits = ctx
+                    .http
+                    .get_json(OPENROUTER_CREDITS_URL, &[("Authorization", auth.as_str())]);
+                let key_info = ctx
+                    .http
+                    .get_json(OPENROUTER_KEY_URL, &[("Authorization", auth.as_str())]);
+                if let Ok(v) = &credits {
+                    balances.extend(parse_openrouter_credits(v, ctx.now));
+                }
+                if let Ok(v) = &key_info {
+                    balances.extend(parse_openrouter_key(v, ctx.now));
+                    account.plan = parse_openrouter_label(v);
+                }
+                if credits.is_err() && key_info.is_err() {
+                    warnings.push(format!(
+                        "live refresh failed ({})",
+                        credits.err().map(|e| e.to_string()).unwrap_or_default()
+                    ));
+                }
+            } else {
+                match ctx
+                    .http
+                    .get_json(self.url, &[("Authorization", auth.as_str())])
+                {
+                    Ok(v) => match self.id {
+                        ProviderId::Zai => {
+                            let (l, plan) = parse_zai(&v, ctx.now);
+                            limits = l;
+                            account.plan = plan;
+                        }
+                        _ => limits = parse_kimi(&v, ctx.now),
+                    },
+                    Err(e) => warnings.push(format!("live refresh failed ({e})")),
+                }
             }
         } else {
             warnings.push("live refresh is off for this provider".into());
@@ -267,6 +364,7 @@ impl Provider for Keyed {
             account,
             credential: CredentialState::Present,
             limits,
+            balances,
             events: Vec::new(),
             warnings,
         })
@@ -314,5 +412,40 @@ mod tests {
             l[1].resets_at.unwrap().to_rfc3339(),
             "2026-11-24T00:00:00+00:00"
         );
+    }
+
+    #[test]
+    fn openrouter_key_spend() {
+        let v = fx("openrouter-key.json");
+        let b = parse_openrouter_key(&v, now());
+        assert_eq!(b.len(), 1);
+        assert_eq!(b[0].key, "key_spend");
+        assert_eq!(b[0].kind, BalanceKind::Spent);
+        assert_eq!(b[0].unit, MetricUnit::Usd);
+        assert!((b[0].amount - 3.5).abs() < 1e-9);
+        assert_eq!(b[0].limit, Some(10.0));
+        assert_eq!(
+            parse_openrouter_label(&v).as_deref(),
+            Some("sk-or-v1-…a1b2")
+        );
+    }
+
+    #[test]
+    fn openrouter_credits_balance() {
+        let b = parse_openrouter_credits(&fx("openrouter-credits.json"), now());
+        assert_eq!(b.len(), 1);
+        assert_eq!(b[0].key, "credits");
+        assert_eq!(b[0].kind, BalanceKind::Available);
+        assert!((b[0].amount - 6.4).abs() < 1e-9);
+        assert_eq!(b[0].limit, Some(10.0));
+    }
+
+    #[test]
+    fn openrouter_pay_as_you_go_has_no_cap() {
+        let v: Value = serde_json::from_str(r#"{"data":{"usage":1.25,"limit":null}}"#).unwrap();
+        let b = parse_openrouter_key(&v, now());
+        assert_eq!(b.len(), 1);
+        assert_eq!(b[0].limit, None);
+        assert!((b[0].amount - 1.25).abs() < 1e-9);
     }
 }

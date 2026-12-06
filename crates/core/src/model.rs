@@ -24,6 +24,8 @@ pub enum ProviderId {
     Qwen,
     #[serde(rename = "opencode")]
     OpenCode,
+    #[serde(rename = "openrouter")]
+    OpenRouter,
     Zai,
     Kimi,
     Cline,
@@ -37,7 +39,7 @@ pub enum ProviderId {
 }
 
 impl ProviderId {
-    pub const ALL: [ProviderId; 15] = [
+    pub const ALL: [ProviderId; 16] = [
         ProviderId::Claude,
         ProviderId::Codex,
         ProviderId::Cursor,
@@ -45,6 +47,7 @@ impl ProviderId {
         ProviderId::Gemini,
         ProviderId::Qwen,
         ProviderId::OpenCode,
+        ProviderId::OpenRouter,
         ProviderId::Zai,
         ProviderId::Kimi,
         ProviderId::Cline,
@@ -64,6 +67,7 @@ impl ProviderId {
             ProviderId::Gemini => "gemini",
             ProviderId::Qwen => "qwen",
             ProviderId::OpenCode => "opencode",
+            ProviderId::OpenRouter => "openrouter",
             ProviderId::Zai => "zai",
             ProviderId::Kimi => "kimi",
             ProviderId::Cline => "cline",
@@ -84,6 +88,7 @@ impl ProviderId {
             ProviderId::Gemini => "Gemini CLI",
             ProviderId::Qwen => "Qwen Code",
             ProviderId::OpenCode => "OpenCode",
+            ProviderId::OpenRouter => "OpenRouter",
             ProviderId::Zai => "z.ai GLM",
             ProviderId::Kimi => "Kimi Code",
             ProviderId::Cline => "Cline",
@@ -320,6 +325,51 @@ pub enum CredentialState {
     ApiKey,
 }
 
+/// Unit of a metric that is not a percentage.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetricUnit {
+    /// Dollars.
+    #[default]
+    Usd,
+    /// Vendor credits (Amp orbs, OpenRouter credits, ...).
+    Credits,
+    /// Request counts.
+    Requests,
+    /// Token counts.
+    Tokens,
+}
+
+/// Whether a [`Balance`] is money/credits you have left or money you have spent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BalanceKind {
+    /// `amount` is what is left. `limit` is the starting amount, when known.
+    Available,
+    /// `amount` is what was used. `limit` is the cap, when known.
+    Spent,
+}
+
+/// A non-percentage metric: a credit balance or a spend total. Kept apart from [`LimitWindow`]
+/// because it has no "used percent" and must never drive the tray icon, thresholds or
+/// projections.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Balance {
+    pub key: String,
+    pub label: String,
+    pub kind: BalanceKind,
+    pub unit: MetricUnit,
+    /// Available amount (`Available`) or amount used (`Spent`).
+    pub amount: f64,
+    /// Starting amount (`Available`) or cap (`Spent`), when the vendor reports one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limit: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<DateTime<Utc>>,
+    pub source: LimitSource,
+    pub observed_at: DateTime<Utc>,
+}
+
 /// Everything one provider learned about one account in one environment.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProviderReading {
@@ -330,6 +380,9 @@ pub struct ProviderReading {
     pub account: AccountInfo,
     pub credential: CredentialState,
     pub limits: Vec<LimitWindow>,
+    /// Credit balances and spend totals, when the provider reports them.
+    #[serde(default)]
+    pub balances: Vec<Balance>,
     pub events: Vec<UsageEvent>,
     pub warnings: Vec<String>,
 }

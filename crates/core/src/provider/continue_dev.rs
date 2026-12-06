@@ -106,6 +106,7 @@ impl Provider for Continue {
             limits: Vec::new(),
             events,
             warnings: Vec::new(),
+            balances: Vec::new(),
         })
     }
 }

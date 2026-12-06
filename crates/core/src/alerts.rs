@@ -23,9 +23,17 @@ use crate::timefmt::human_duration;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AlertKind {
-    Threshold { threshold: u8 },
+    Threshold {
+        threshold: u8,
+    },
     Reset,
-    BurnRate { eta_secs: i64 },
+    BurnRate {
+        eta_secs: i64,
+    },
+    /// A window longer than a day resets soon with more than half of it unused.
+    UnusedReset {
+        percent_left: u8,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -39,11 +47,13 @@ pub struct Alert {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 struct WindowState {
     resets_at: Option<DateTime<Utc>>,
     last_used: f64,
     fired: Vec<u8>,
     burn_fired: bool,
+    unused_fired: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -131,6 +141,7 @@ impl AlertState {
                         .filter(|t| used >= *t as f64)
                         .collect(),
                     burn_fired: l.projection.hits_limit_before_reset,
+                    unused_fired: false,
                 },
             );
             return out;
@@ -149,6 +160,7 @@ impl AlertState {
             }
             st.fired.clear();
             st.burn_fired = false;
+            st.unused_fired = false;
         }
 
         let crossed: Vec<u8> = thresholds
@@ -190,6 +202,33 @@ impl AlertState {
                 None => st.burn_fired = false,
                 _ => {}
             }
+        }
+
+        // "Use it or lose it": worth a nudge, not an alarm, and only for windows you cannot
+        // spend in one sitting (weekly, monthly). Never for the 5-hour session.
+        let long_window = l
+            .window
+            .window_seconds
+            .map(|s| s >= 86_400)
+            .unwrap_or(false);
+        let left = 100.0 - used;
+        let resetting_soon = l
+            .projection
+            .seconds_to_reset
+            .map(|s| s > 0 && s <= 86_400)
+            .unwrap_or(false);
+        if cfg.use_it_or_lose_it && long_window && resetting_soon && left > 50.0 && !st.unused_fired
+        {
+            out.push(mk(
+                AlertKind::UnusedReset {
+                    percent_left: left.round().clamp(0.0, 100.0) as u8,
+                },
+                format!("{name}: {} mostly unused", l.window.label),
+                format!(
+                    "{left:.0}% left and {reset_in}. Worth a long run before it goes to waste."
+                ),
+            ));
+            st.unused_fired = true;
         }
 
         st.resets_at = resets_at;
@@ -257,8 +296,11 @@ mod tests {
                 window: w,
                 projection,
             }],
+            balances: vec![],
             usage: UsageSummary::default(),
             warnings: vec![],
+            plan_price_usd: None,
+            plan_value_multiple: None,
         }
     }
 
@@ -418,5 +460,65 @@ mod tests {
         st.evaluate(&[view(10.0, reset, t0(), None)], &cfg(), false, t0());
         let a = st.evaluate(&[view(75.0, reset, t0(), None)], &cfg(), false, t0());
         assert!(!a[0].title.contains("me@x"));
+    }
+
+    fn weekly(used: f64, resets_in_hours: i64, now: DateTime<Utc>) -> AccountView {
+        let resets_at = now + Duration::hours(resets_in_hours);
+        let mut v = view(used, resets_at, now, None);
+        let w = &mut v.limits[0].window;
+        w.key = "seven_day".into();
+        w.label = "Weekly".into();
+        w.scope = LimitScope::Weekly;
+        w.window_seconds = Some(7 * 86_400);
+        v.limits[0].projection = project(&v.limits[0].window, &[], now);
+        v
+    }
+
+    #[test]
+    fn unused_weekly_nudges_once_before_it_resets() {
+        let mut st = AlertState::default();
+        // 30 hours out: too early.
+        assert!(st
+            .evaluate(&[weekly(20.0, 30, t0())], &cfg(), true, t0())
+            .is_empty());
+        // 20 hours out with 80% left: the nudge.
+        let a = st.evaluate(&[weekly(20.0, 20, t0())], &cfg(), true, t0());
+        assert_eq!(a.len(), 1);
+        assert_eq!(a[0].kind, AlertKind::UnusedReset { percent_left: 80 });
+        assert!(a[0].body.contains("80% left"));
+        // Once per window.
+        assert!(st
+            .evaluate(&[weekly(21.0, 20, t0())], &cfg(), true, t0())
+            .is_empty());
+    }
+
+    #[test]
+    fn unused_nudge_skips_spent_windows_and_sessions() {
+        let mut st = AlertState::default();
+        // Only 40% left: nothing to save.
+        assert!(st
+            .evaluate(&[weekly(60.0, 12, t0())], &cfg(), true, t0())
+            .is_empty());
+        // The 5-hour session is excluded however little was used.
+        assert!(st
+            .evaluate(
+                &[view(5.0, t0() + Duration::hours(3), t0(), None)],
+                &cfg(),
+                true,
+                t0()
+            )
+            .is_empty());
+    }
+
+    #[test]
+    fn unused_nudge_can_be_turned_off() {
+        let mut st = AlertState::default();
+        let c = AlertSettings {
+            use_it_or_lose_it: false,
+            ..cfg()
+        };
+        assert!(st
+            .evaluate(&[weekly(20.0, 20, t0())], &c, true, t0())
+            .is_empty());
     }
 }

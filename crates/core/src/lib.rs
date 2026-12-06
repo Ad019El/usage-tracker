@@ -16,6 +16,7 @@ pub mod brand;
 pub mod config;
 pub mod engine;
 pub mod env;
+pub mod guard;
 pub mod history;
 pub mod http;
 pub mod icon;

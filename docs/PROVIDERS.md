@@ -154,6 +154,20 @@ Settings (saved in `~/.tracker/config.json`). No other files are read.
 * Kimi Code: `GET https://api.kimi.com/coding/v1/usages` → `usage.{limit, used, resetTime}`
   (weekly) and `limits[].{window.{duration, timeUnit}, detail.{limit, used, resetTime}}` (5-hour).
 
+## OpenRouter (`crates/core/src/provider/keyed.rs`)
+
+OpenRouter bills per token, so it reports a balance and a spend, not a percentage. The key comes
+from `OPENROUTER_API_KEY` or from the key you paste in Settings. Both endpoints are tried and
+merged; a 401 from the one your key type cannot use is expected and is not reported as an error.
+
+* Management key: `GET https://openrouter.ai/api/v1/credits` → `data.{total_credits, total_usage}`
+  → a "Credits" balance of `total_credits - total_usage`.
+* Any key: `GET https://openrouter.ai/api/v1/key` → `data.{label, usage, limit, limit_remaining,
+  is_free_tier}` → "Key spend" of `usage` against `limit` when the key has one, and the key's
+  label as the plan.
+* Nothing else is read: no prompts, no per-model history. Spend history comes from the request
+  logs of the tools that call OpenRouter, priced like any other provider.
+
 ## What Tracker writes
 
 Only inside `~/.tracker` (or `$TRACKER_HOME`):

@@ -133,6 +133,7 @@ impl Provider for OpenCode {
             limits: Vec::new(),
             events,
             warnings: Vec::new(),
+            balances: Vec::new(),
         })
     }
 }

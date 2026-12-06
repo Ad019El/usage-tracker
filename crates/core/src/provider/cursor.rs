@@ -135,6 +135,7 @@ impl Provider for Cursor {
             limits,
             events: Vec::new(),
             warnings,
+            balances: Vec::new(),
         })
     }
 }

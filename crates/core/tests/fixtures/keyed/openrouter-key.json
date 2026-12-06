@@ -1,0 +1,10 @@
+{
+  "data": {
+    "label": "sk-or-v1-…a1b2",
+    "limit": 10,
+    "usage": 3.5,
+    "limit_remaining": 6.5,
+    "is_free_tier": false,
+    "rate_limit": { "requests": 60, "interval": "1m" }
+  }
+}

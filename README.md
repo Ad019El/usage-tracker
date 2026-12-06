@@ -24,13 +24,25 @@ icon is drawn in Rust, and there is no async runtime in the dependency graph.
 
 - **5-hour session, weekly, and per-model weekly** limits for Claude Code, Codex and Cursor, with
   several accounts each, side by side.
-- **Pace and projection** — how fast you are burning, and the percent you will be at when the window
-  resets.
+- **Pace and projection** — how fast you are burning, the percent you will be at when the window
+  resets, and a tick on each bar where an even pace would be by now.
 - **Windows + WSL together.** Every running WSL distro is read as well: usage is shown per
   environment *and* as one correct combined total, because it is one subscription.
+- **What needs you first.** Used up, running out, burning fast and "use it or lose it" at the top,
+  with an All clear line when there is nothing to do. A weekly limit that resets within 24 hours
+  with more than half left gets a nudge before it goes to waste.
+- **Balances as well as limits.** Credit balances and spend for key-based plans (OpenRouter
+  management keys, z.ai, Kimi Code), not just percentages.
+- **Plan value.** Set what a plan costs per month and see whether the last 7 days of usage were
+  worth it, as a multiple of the weekly price.
 - **7-day token and cost breakdown** per tool, model and project.
+- **Share a card.** Copy any account as a PNG for a chat or an issue, without your email in it.
+- **Privacy mode.** The tray shows the logo instead of a number and account emails disappear, for
+  screen sharing.
 - **Agent-readable.** `~/.tracker/status.json` and `tracker status --json` for hooks, prompts, tmux
   status lines and Waybar.
+- **A spending guard for Claude Code.** `tracker guard install` warns and then blocks tool calls at
+  a dollar or percentage cap, so a loop cannot burn the week in an afternoon.
 - **Local and private.** It reads files already on your machine. No account, no telemetry. Network
   is used only for optional update checks and an optional live refresh.
 
@@ -73,6 +85,31 @@ $ tracker status --json
 
 `~/.tracker/status.json` is rewritten on the same cadence for anything that cannot run the CLI.
 See [`docs/STATUS_JSON.md`](docs/STATUS_JSON.md).
+
+## Guard: stop a runaway session
+
+Claude Code can spend a week's limit in one loop. The guard is a `PreToolUse` hook that checks the
+same numbers the tray shows before each tool call:
+
+```bash
+tracker guard install     # adds the hook to ~/.claude/settings.json, with a backup
+tracker guard status      # installed? what are the caps?
+tracker guard check       # what the hook runs: exit 0 allow, 2 block
+tracker guard uninstall
+```
+
+Defaults: warn at $5 of the last 5 hours, block at $15, and block at 95% of the 5-hour or weekly
+limit. Change them under `"guard"` in `~/.tracker/config.json`. The hook trusts `status.json` only
+while it is under 10 minutes old, so keep the app or `tracker watch` running.
+
+Run `install` from a `tracker` you keep (the `.deb`/MSI install, or `cargo install --path
+crates/cli`); an AppImage runs from a temporary mount path that changes on every update.
+
+The status line is one command:
+
+```bash
+tracker statusline install    # statusLine -> tracker status --line --cached
+```
 
 ## Privacy
 

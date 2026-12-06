@@ -194,6 +194,7 @@ impl Provider for Claude {
             limits,
             events,
             warnings,
+            balances: Vec::new(),
         })
     }
 }

@@ -286,6 +286,7 @@ impl Provider for GeminiLike {
             limits,
             events,
             warnings,
+            balances: Vec::new(),
         })
     }
 }
