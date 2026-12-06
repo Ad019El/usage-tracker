@@ -1,6 +1,0 @@
-target
-**/node_modules
-apps/desktop/dist
-.git
-.github
-docs
