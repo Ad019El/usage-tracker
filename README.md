@@ -1,7 +1,7 @@
 # Tracker
 
-[![CI](https://github.com/getquietbuilds/usage-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/getquietbuilds/usage-tracker/actions/workflows/ci.yml)
-[![Desktop app](https://github.com/getquietbuilds/usage-tracker/actions/workflows/desktop.yml/badge.svg)](https://github.com/getquietbuilds/usage-tracker/actions/workflows/desktop.yml)
+[![CI](https://github.com/Ad019El/usage-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/Ad019El/usage-tracker/actions/workflows/ci.yml)
+[![Desktop app](https://github.com/Ad019El/usage-tracker/actions/workflows/desktop.yml/badge.svg)](https://github.com/Ad019El/usage-tracker/actions/workflows/desktop.yml)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-black.svg?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![MIT](https://img.shields.io/badge/licence-MIT-black.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20WSL-black.svg)](#install)
@@ -43,9 +43,9 @@ Tray on **Windows 10/11**, **GNOME (AppIndicator)**, **KDE** and **XFCE**. A Way
 |---|---|
 | Windows 10/11 | [Tracker-x.y.z-x64.msi](https://tracker.quietbuilds.com/download/windows) |
 | WSL | install the Windows app; WSL distros are picked up automatically |
-| Debian / Ubuntu | `.deb` from [Releases](https://github.com/getquietbuilds/usage-tracker/releases) |
-| Fedora | `.rpm` from [Releases](https://github.com/getquietbuilds/usage-tracker/releases) |
-| Any Linux | `.AppImage` from [Releases](https://github.com/getquietbuilds/usage-tracker/releases) |
+| Debian / Ubuntu | `.deb` from [Releases](https://github.com/Ad019El/usage-tracker/releases) |
+| Fedora | `.rpm` from [Releases](https://github.com/Ad019El/usage-tracker/releases) |
+| Any Linux | `.AppImage` from [Releases](https://github.com/Ad019El/usage-tracker/releases) |
 | CLI only | `cargo install --path crates/cli` |
 
 Windows and WSL from a shell:

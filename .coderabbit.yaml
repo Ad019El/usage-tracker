@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # CodeRabbit reviews pull requests for free on public repositories.
-# Install it once: https://github.com/apps/coderabbitai and add getquietbuilds/usage-tracker.
+# Install it once: https://github.com/apps/coderabbitai and add Ad019El/usage-tracker.
 language: en
 
 reviews:

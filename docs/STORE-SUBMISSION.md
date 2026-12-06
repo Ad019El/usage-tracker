@@ -128,7 +128,7 @@ tray
 
 **Additional license terms**
 ```
-Free and open source under the MIT licence. Source: https://github.com/getquietbuilds/usage-tracker. Terms: https://tracker.quietbuilds.com/terms
+Free and open source under the MIT licence. Source: https://github.com/Ad019El/usage-tracker. Terms: https://tracker.quietbuilds.com/terms
 ```
 
 **Applicable license**: Standard application license terms.

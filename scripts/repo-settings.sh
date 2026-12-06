@@ -4,10 +4,10 @@
 # Branch protection is only free on a PUBLIC repository. On a private repository without GitHub Pro
 # the protection call fails with "Upgrade to GitHub Pro or make this repository public".
 #
-# Usage: ./scripts/repo-settings.sh [owner/repo]     (default: getquietbuilds/usage-tracker)
+# Usage: ./scripts/repo-settings.sh [owner/repo]     (default: Ad019El/usage-tracker)
 set -euo pipefail
 
-REPO="${1:-getquietbuilds/usage-tracker}"
+REPO="${1:-Ad019El/usage-tracker}"
 
 echo "→ repository metadata"
 gh api -X PATCH "repos/$REPO" \

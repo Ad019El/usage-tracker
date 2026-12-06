@@ -20,7 +20,7 @@ code content.
 Prerequisites: Rust stable (`rustup`), Node 20+, and the Tauri system dependencies for your OS.
 
 ```bash
-git clone https://github.com/getquietbuilds/usage-tracker
+git clone https://github.com/Ad019El/usage-tracker
 cd usage-tracker
 
 cargo test --workspace            # core + CLI
