@@ -137,7 +137,7 @@ mod imp {
         Package::Current()
             .and_then(|p| p.Id())
             .and_then(|id| id.FamilyName())
-            .map(|f| f.to_string_lossy().into_owned())
+            .map(|f| f.to_string_lossy())
             .ok()
     }
 }
