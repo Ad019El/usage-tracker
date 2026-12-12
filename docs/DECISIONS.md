@@ -198,11 +198,14 @@ cannot import Rust also names the product. **Renaming checklist:** `brand.rs`;
 `apps/desktop/ui/index.html` `<title>`; `site/` (title, copy, `og:` tags); `README.md`; docs; CLI
 binary name in `crates/cli/Cargo.toml` (`[[bin]] name`).
 
-### D19. Logo is a recreated ring
-The quietbuilds ring was redrawn from its description (a ring, black on white / white on black,
-no blue) as an SVG circle stroke and a generated app icon
-(`cargo run -p tracker-core --example gen_icons`). If the official asset differs, replace
-`apps/desktop/src-tauri/icons/source.png` and run `npx tauri icon`; update `site/assets/ring.svg`.
+### D19. Logo is the gauge
+Tracker uses the gauge icon from quietbuilds.com: a Lucide-style 24-unit line icon (arc plus
+needle, `stroke-width: 2`, round caps). Geometry lives in `crates/core/src/brand_art.rs` so the app
+icon, web favicons and tray logo share it. Generate icons with
+`cargo run -p tracker-core --example gen_icons -- apps/desktop/src-tauri/icons`, then
+`npx tauri icon apps/desktop/src-tauri/icons/source.png`; web assets with
+`cargo run -p tracker-core --example gen_favicons -- site`. Tray "ring" styles stay ring meters;
+only the static logo (logo mode, privacy mode, no-data states) is the gauge.
 
 ### D20. Fonts are bundled from the official `geist` npm package
 `apps/desktop/scripts/copy-fonts.mjs` copies the variable woff2 files and the SIL OFL licence into
@@ -230,7 +233,7 @@ the `cwd` field) to see which repo burns the limit; the window start next to eve
 We deliberately did not add automatic account rotation (vendors treat that as evading limits).
 
 ### D25. Monochrome accent
-The amber accent was replaced by a monochrome one matching the ring logo (owner feedback). Amber
+The amber accent was replaced by a monochrome one matching the gauge logo (owner feedback). Amber
 remains only as the 70–90% meter band, in a cleaner golden tone in light mode.
 
 ### D27. Live refresh on by default for Claude Code and Cursor

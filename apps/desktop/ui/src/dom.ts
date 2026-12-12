@@ -30,21 +30,23 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** The quietbuilds ring logo, drawn in currentColor. */
-export function ring(size = 18): SVGSVGElement {
+/** Tracker's gauge logo, drawn in currentColor. */
+export function gauge(size = 18): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", String(size));
   svg.setAttribute("height", String(size));
   svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "ring");
-  const c = document.createElementNS(SVG_NS, "circle");
-  c.setAttribute("cx", "12");
-  c.setAttribute("cy", "12");
-  c.setAttribute("r", "7.5");
-  c.setAttribute("fill", "none");
-  c.setAttribute("stroke", "currentColor");
-  c.setAttribute("stroke-width", "3.5");
-  svg.append(c);
+  svg.setAttribute("class", "gauge");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  for (const d of ["m12 14 4-4", "M3.34 19a10 10 0 1 1 17.32 0"]) {
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
   return svg;
 }

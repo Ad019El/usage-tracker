@@ -9,7 +9,7 @@
   2. Stages tracker-desktop.exe (built with TRACKER_STORE=1, without TRACKER_UPDATER) next to
      the manifest. The CLI is not packaged (see the manifest template).
   3. `winapp manifest update-assets` generates every logo the manifest references from the
-     existing ring icon (apps/desktop/src-tauri/icons/source.png).
+     existing gauge icon (apps/desktop/src-tauri/icons/source.png).
   4. `winapp pack <staging> --no-sign` writes the .msix. The Store signs it on submission.
 
   The identity values are on Partner Center > the app > Product management > Product identity

@@ -124,7 +124,7 @@ The packaging was built and checked on Linux only (manifest rendered and parsed,
 type-check). These need a real install (test-signed as in step 4, or the Store build once
 published):
 
-* **Start menu** shows "QuietBuilds Usage Tracker" with the ring logo; tiles and taskbar icon
+* **Start menu** shows "QuietBuilds Usage Tracker" with the gauge logo; tiles and taskbar icon
   look right on light and dark themes.
 * **Tray icon** appears, left-click flyout and right-click menu work; no "Install update" item.
 * **Global shortcut** Ctrl+Shift+U opens the readout.

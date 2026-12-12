@@ -2,7 +2,7 @@
 // always-on-top mini readout.
 import "./styles.css";
 import { api, type AppInfo, type Config, type Platform, type StatusDocument } from "./api";
-import { h, ring } from "./dom";
+import { gauge, h } from "./dom";
 import { clock, duration, pct, secondsUntil } from "./format";
 import { renderSettings } from "./settings";
 import { shareCard } from "./share";
@@ -32,7 +32,7 @@ function header(): HTMLElement {
     "header",
     { class: "top", "data-tauri-drag-region": platform?.flyout ? undefined : true },
     back,
-    h("span", { class: "brand" }, ring(16), h("span", {}, page === "settings" ? "Settings" : (info?.name ?? "Tracker"))),
+    h("span", { class: "brand" }, gauge(16), h("span", {}, page === "settings" ? "Settings" : (info?.name ?? "Tracker"))),
     h(
       "div",
       { class: "actions" },

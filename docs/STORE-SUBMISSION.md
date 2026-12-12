@@ -146,7 +146,7 @@ Tracker is a tray app that reads usage-limit data that AI coding tools (Claude C
 
 Free: the app is free and open source (MIT), with no account and nothing to buy. Nothing is collected.
 
-To test: launch "QuietBuilds Usage Tracker" from Start; a ring icon appears in the tray. Left-click it to open the panel, right-click for the menu. Settings is in the menu.
+To test: launch "QuietBuilds Usage Tracker" from Start; a gauge icon appears in the tray. Left-click it to open the panel, right-click for the menu. Settings is in the menu.
 ```
 
 **Restricted capabilities → runFullTrust justification**

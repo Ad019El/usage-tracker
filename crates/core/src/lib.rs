@@ -13,6 +13,7 @@
 pub mod aggregate;
 pub mod alerts;
 pub mod brand;
+pub mod brand_art;
 pub mod config;
 pub mod engine;
 pub mod env;

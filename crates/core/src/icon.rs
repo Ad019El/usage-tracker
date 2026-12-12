@@ -140,6 +140,30 @@ fn draw_text_fit(img: &mut IconImage, text: &str, color: [u8; 3], box_px: u32) {
     }
 }
 
+/// The gauge logo, centred in the icon box, in one colour. Static brand mark only; the ring
+/// meters stay rings because they show a usage fraction.
+fn draw_gauge(img: &mut IconImage, color: [u8; 3]) {
+    let size = img.size as f32;
+    let scale = crate::brand_art::VIEWBOX / size;
+    let half = crate::brand_art::STROKE_WIDTH / 2.0;
+    const SS: u32 = 4;
+    for y in 0..img.size {
+        for x in 0..img.size {
+            let mut hits = 0u32;
+            for sy in 0..SS {
+                for sx in 0..SS {
+                    let px = (x as f32 + (sx as f32 + 0.5) / SS as f32) * scale;
+                    let py = (y as f32 + (sy as f32 + 0.5) / SS as f32) * scale;
+                    if crate::brand_art::gauge_distance(px, py) <= half + 0.02 {
+                        hits += 1;
+                    }
+                }
+            }
+            img.blend(x, y, color, hits as f32 / (SS * SS) as f32);
+        }
+    }
+}
+
 /// Ring from 12 o'clock clockwise. `frac` of it in `color`, the rest as a faint track.
 fn draw_ring(img: &mut IconImage, frac: f32, color: [u8; 3], track: [u8; 3], track_alpha: f32) {
     let s = img.size as f32;
@@ -188,7 +212,7 @@ pub fn render(percent: Option<f64>, mode: TrayDisplay, theme: IconTheme, size: u
 }
 
 /// Render one tray icon. `used` drives the ring and colour; `text` (up to 3 characters) is
-/// drawn for the number styles. No data: the logo with a dash.
+/// drawn for the number styles. No data: the gauge logo.
 pub fn render_icon(
     used: Option<f64>,
     text: &str,
@@ -206,31 +230,24 @@ pub fn render_icon(
     };
     let has_text = !text.is_empty();
     match style {
-        TrayStyle::Logo => draw_ring(&mut img, 1.0, fg, fg, 0.0),
+        TrayStyle::Logo => draw_gauge(&mut img, fg),
         TrayStyle::Ring => match used {
             Some(p) => draw_ring(&mut img, (p / 100.0).clamp(0.0, 1.0) as f32, color, fg, 0.3),
-            None => {
-                draw_ring(&mut img, 1.0, fg, fg, 0.0);
-                draw_text(&mut img, "-", fg);
-            }
+            None => draw_gauge(&mut img, fg),
         },
         TrayStyle::RingNumber => {
             match used {
                 Some(p) => draw_ring(&mut img, (p / 100.0).clamp(0.0, 1.0) as f32, color, fg, 0.3),
-                None => draw_ring(&mut img, 1.0, fg, fg, 0.25),
+                None => draw_gauge(&mut img, fg),
             }
-            let inner = size * 58 / 100;
-            draw_text_fit(
-                &mut img,
-                if has_text { text } else { "-" },
-                if has_text { color } else { fg },
-                inner,
-            );
+            if has_text {
+                let inner = size * 58 / 100;
+                draw_text_fit(&mut img, text, color, inner);
+            }
         }
         TrayStyle::Number => {
             if !has_text {
-                draw_ring(&mut img, 1.0, fg, fg, 0.0);
-                draw_text(&mut img, "-", fg);
+                draw_gauge(&mut img, fg);
             } else {
                 if text == "!" {
                     draw_ring(&mut img, 1.0, color, fg, 0.0);
@@ -268,6 +285,16 @@ mod tests {
             assert_eq!(img.pixel(0, 0)[3], 0);
             assert_eq!(img.pixel(31, 31)[3], 0);
         }
+    }
+
+    #[test]
+    fn logo_is_the_gauge() {
+        let img = render(None, TrayDisplay::LogoOnly, IconTheme::Dark, 64);
+        // Top of the arc and the needle tip are drawn.
+        assert!(img.pixel(32, 11)[3] > 200);
+        assert!(img.pixel(42, 27)[3] > 200);
+        // The gauge opens at the bottom, unlike the old ring.
+        assert_eq!(img.pixel(32, 59)[3], 0);
     }
 
     #[test]
