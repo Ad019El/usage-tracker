@@ -5055,7 +5055,7 @@ dependencies = [
 
 [[package]]
 name = "tracker-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "assert_cmd",
  "chrono",
@@ -5068,7 +5068,7 @@ dependencies = [
 
 [[package]]
 name = "tracker-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.23.1",
  "chrono",
@@ -5086,7 +5086,7 @@ dependencies = [
 
 [[package]]
 name = "tracker-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "log",
